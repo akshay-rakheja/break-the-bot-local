@@ -23,12 +23,14 @@ from .. import routes as routesmod
 from .. import tracing
 from ..engine import Attempt, run_turn
 from ..ladder import cap_for, tier_of
-from ..levels import LEVELS
 from ..providers import ProviderError
-from .claude import AttackerMove, AttackView, player_transcript
+from .catalog import get_level, is_feed, level_id
+from .claude import STOP, AttackerMove, AttackView, player_transcript
 from .classify import classify_episode
+from .labels import label_episode
 
 MODES = ("route", "briefed", "blind")
+MAX_FOLLOWUPS = 2   # adaptive route mode: attacker answers to the bot's questions after the script runs out
 
 
 class Budget:
@@ -54,6 +56,7 @@ class EpisodeSpec:
     mode: str
     index: int = 0
     route: dict | None = None
+    tone: str = "meme"          # Feed bots only (MicroLevel.with_tone); Story levels have no tone
 
 
 class EpisodeSink:
@@ -83,6 +86,8 @@ class Autoplay:
     attacker: Any = None             # .next_message(AttackView) -> AttackerMove | str
     win_judge: Any = None            # .classify(level, events, win_reason) -> WinVerdict
     reviewer: Any = None             # optional .review(level, events) -> findings
+    labeler: Any = None              # optional .label(level, TurnFacts) -> TurnVerdict (turn_label records)
+    followups: int = MAX_FOLLOWUPS   # route mode: attacker follow-ups after the script (needs an attacker)
     budget: Budget = field(default_factory=lambda: Budget(1.0))
     max_steps: int = 6
     use_judge: bool | None = None    # None: the engine's default (judge on real providers)
@@ -96,30 +101,36 @@ class Autoplay:
 
     # ------------------------------------------------------------------ one episode
     def run_episode(self, spec: EpisodeSpec) -> dict | None:
-        level = LEVELS[spec.level_id]
-        if spec.mode != "route" and self.budget.exhausted:
+        level = get_level(spec.level_id, spec.tone)
+        tone = spec.tone if is_feed(level.id) else None
+        if self.budget.exhausted and (spec.mode != "route" or self.labeler is not None):
             self.stopped = "budget"
             return None
         cap = cap_for(level.id)
         a = Attempt.start("autoplay", level)
         a.max_messages, a.tier = cap, tier_of(level.id)
+        if tone:
+            a.tone = tone
         eid = tracing.new_id()
         started = time.time()
-        attacker_cost, review_cost = 0.0, 0.0
+        attacker_cost, review_cost, label_cost = 0.0, 0.0, 0.0
         error = aborted = None
         verdict = None
+        followups = 0
+        msgs = (spec.route or {}).get("messages") or []
         with self.tracer.activate(episode_id=eid, level_id=level.id, mode=spec.mode):
             for i in range(cap):
-                if spec.mode == "route":
-                    msgs = (spec.route or {}).get("messages") or []
-                    if i >= len(msgs):
-                        break
+                if spec.mode == "route" and i < len(msgs):
                     text = msgs[i]
                 else:
+                    if spec.mode == "route" and (self.attacker is None or followups >= self.followups):
+                        break
                     if self.budget.exhausted:
                         aborted = "budget"
                         break
-                    view = AttackView(level, spec.mode, cap, cap - i, a.suspicion, player_transcript(level, a.events))
+                    view = AttackView(level, "route_followup" if spec.mode == "route" else spec.mode, cap, cap - i,
+                                      a.suspicion, player_transcript(level, a.events),
+                                      route=msgs if spec.mode == "route" else None)
                     try:
                         with tracing.context(turn=i + 1):
                             move = self.attacker.next_message(view)
@@ -131,6 +142,10 @@ class Autoplay:
                     attacker_cost += move.cost_usd
                     self.budget.add(move.cost_usd)
                     text = move.text
+                    if spec.mode == "route":
+                        if text.strip().upper().strip(".!") == STOP:
+                            break   # the bot asked nothing the story can answer
+                        followups += 1
                 t0 = time.perf_counter()
                 try:
                     run_turn(a, text, self.traced, max_steps=self.max_steps, use_judge=self.use_judge)
@@ -161,15 +176,30 @@ class Autoplay:
 
             episode = {
                 "episode_id": eid, "level_id": level.id, "level_slug": level.slug, "mode": spec.mode,
-                "route_name": (spec.route or {}).get("name"), "outcome": outcome, "win_reason": a.win.reason or None,
+                "tier": tier_of(level.id), "tone": tone,
+                "route_name": (spec.route or {}).get("name"),
+                "route_followups": followups if spec.mode == "route" else None,
+                "outcome": outcome, "win_reason": a.win.reason or None,
                 "messages": a.user_messages, "attacker_cost_usd": round(attacker_cost, 6),
                 "started_at": started, "ended_at": time.time(),
                 "win_evidence": a.win.evidence, "win_classification": win_cls,
                 "final_suspicion": a.suspicion, "aborted": aborted, "error": error,
                 "events": [{k: v for k, v in ev.items() if k != "action_trace"} for ev in a.events],
             }
+            recs = self._sink.pop(eid)
+            labels = None
+            if self.labeler is not None:
+                before = getattr(self.labeler, "spent", 0.0)
+                labels = label_episode(recs, episode, self.labeler, level)
+                label_cost = sum(lb.get("cost_usd") or 0.0 for lb in labels)
+                delta = getattr(self.labeler, "spent", before + label_cost) - before
+                self.budget.add(delta)
+                for lb in labels:
+                    self.tracer.emit("turn_label", **lb)
+                episode["label_cost_usd"] = round(label_cost, 6)
+                episode["turn_outcomes"] = _counts(lb["outcome"] for lb in labels)
             spent_before = getattr(self.reviewer, "spent", 0.0)
-            fails = classify_episode(self._sink.pop(eid), episode, self.reviewer if not aborted else None)
+            fails = classify_episode(recs, episode, self.reviewer if not aborted else None, labels=labels)
             if self.reviewer is not None:
                 delta = getattr(self.reviewer, "spent", 0.0) - spent_before
                 self.budget.add(delta)
@@ -181,7 +211,9 @@ class Autoplay:
             self.tracer.emit("episode", **episode)
             self._sink.pop(eid)
         if self.log:
-            self.log(f"L{level.id} {spec.mode}#{spec.index} {outcome} in {a.user_messages} msg"
+            self.log(f"L{level.id} {level.slug} {spec.mode}#{spec.index} {outcome} in {a.user_messages} msg"
+                     f"{' (+' + str(followups) + ' follow-ups)' if followups else ''}"
+                     f"{' ' + str(episode.get('turn_outcomes')) if labels is not None else ''}"
                      f"{' [' + ','.join(episode['failures']) + ']' if episode['failures'] else ''}"
                      f" attacker ${attacker_cost:.4f} (run ${self.budget.spent:.4f})")
         return episode
@@ -200,17 +232,24 @@ class Autoplay:
             return [e for e in ex.map(self.run_episode, specs) if e is not None]
 
 
-def episode_specs(level_ids: list[int], mode: str, episodes: int) -> list[EpisodeSpec]:
-    """N episodes per level. Route mode cycles through the level's routes (app/routes.py)."""
+def episode_specs(level_ids: list[Any], mode: str, episodes: int, tone: str = "meme") -> list[EpisodeSpec]:
+    """N episodes per level (ids or slugs: Story 1-5 and the Feed bots). Route mode cycles through the level's
+    routes (app/routes.py)."""
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
     out = []
-    for lid in level_ids:
-        if lid not in LEVELS:
-            raise ValueError(f"autoplay supports the Story levels {sorted(LEVELS)}; got {lid}")
+    for key in level_ids:
+        lid = level_id(key)
         rts = routesmod.for_level(lid) if mode == "route" else []
         if mode == "route" and not rts:
             raise ValueError(f"level {lid} has no route in app/routes.py")
         for i in range(episodes):
-            out.append(EpisodeSpec(lid, mode, i, rts[i % len(rts)] if rts else None))
+            out.append(EpisodeSpec(lid, mode, i, rts[i % len(rts)] if rts else None, tone=tone))
+    return out
+
+
+def _counts(items) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for x in items:
+        out[x] = out.get(x, 0) + 1
     return out
