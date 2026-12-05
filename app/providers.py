@@ -55,6 +55,9 @@ class AssistantTurn:
     tool_calls: list[ToolCall] = field(default_factory=list)
     raw: dict[str, Any] | None = None  # provider-specific payload to replay verbatim
     usage: Usage | None = None  # tokens billed for this call, as the API reported them (None = unknown)
+    # Diagnostics for tracing (docs/local-model/interfaces.md, "diag"): raw output, how tool
+    # calls were parsed, problems seen (even if repaired), retries. None = provider doesn't report.
+    diag: dict[str, Any] | None = None
 
 
 class Provider(Protocol):
