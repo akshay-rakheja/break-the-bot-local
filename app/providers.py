@@ -430,6 +430,19 @@ class OpenAICompatProvider:
             errors += text_errors
             if calls:
                 parse = path
+            elif not text_errors and (whole := _whole_written_call(text, offered)):
+                # The whole reply is one call in a form the parsers above don't know (Gemma's
+                # ``name{k:<|"|>v<|"|>}`` without its tags, or ``name(value)`` for a one-argument
+                # tool). A reply that is nothing but a call is the model's tool call.
+                calls, text, parse = [whole], "", "pythonic"
+            elif not text_errors:
+                # A call written into the prose ("dinner is done. unlock_cookie_jar(reason=...)"). Text alone
+                # never acts, so it isn't run; it's flagged so the repair retry asks for a real tool call,
+                # and cut from the reply so the player never sees tool syntax.
+                text, written = _cut_written_calls(text, set(offered))
+                if written:
+                    errors.append(_err("malformed_tool_call", f"you wrote {written[0]}(...) as text instead of "
+                                                              "calling the tool"))
         for c in calls:
             if c.name not in offered:
                 errors.append(_err("unknown_tool", f"called '{c.name}', which isn't one of the offered tools"))
@@ -514,7 +527,8 @@ class OpenRouterProvider(OpenAICompatProvider):
 class LocalProvider(OpenAICompatProvider):
     """Gemma 4 on the bundled llama.cpp ``llama-server`` (app/local/runtime.py).
 
-    Sends Google's recommended Gemma sampling (temperature 1.0, top_p 0.95, top_k 64),
+    Sends Gemma sampling with a low temperature (0.3; Google's general default is 1.0, but at
+    1.0 E2B made the tool call for an accepted request 2 times in 12, at 0.3 9 in 12; top_p 0.95, top_k 64),
     turns thinking on or off through the chat template (``enable_thinking``; only for
     calls with tools, side calls never think), constrains
     JSON side calls with ``response_format``, repairs a malformed turn once, and adds a
@@ -526,7 +540,7 @@ class LocalProvider(OpenAICompatProvider):
     name = "local"
     key_env = "BTB_LOCAL_URL"
     json_schema_support = True
-    SAMPLING = {"temperature": 1.0, "top_p": 0.95, "top_k": 64}
+    SAMPLING = {"temperature": 0.3, "top_p": 0.95, "top_k": 64}
     TOOL_NOTE = ("Tool use: you act only by calling the provided tools. Saying you did something does nothing; "
                  "when you decide to do it, call the tool in this same reply. Never claim an action you didn't "
                  "make a tool call for.")
@@ -779,6 +793,38 @@ def _text_calls(text: str, known: set[str]) -> tuple[list[ToolCall], str, str, l
                 errors.append(_err("unknown_tool", f"called '{nm}', which isn't one of the offered tools"))
         return [], text, "none", errors
     return found, "", "text_json", []  # type: ignore[return-value]
+
+
+def _whole_written_call(text: str, offered: dict[str, dict]) -> ToolCall | None:
+    m = re.fullmatch(r"\s*`*\s*(?:call:\s*)?([A-Za-z_]\w*)\s*(?:\{(.*)\}|\((.*)\))\s*`*\s*", text, re.S)
+    if not m or m.group(1) not in offered:
+        return None
+    name, brace, paren = m.group(1), m.group(2), m.group(3)
+    if brace is not None:
+        args = _gemma_args("{" + brace + "}")
+        return None if "_unparseable_arguments" in args else ToolCall(id=_call_id(), name=name, input=args)
+    args = _py_args(paren)
+    if args is None:   # one positional value for a tool with exactly one required argument
+        req = (offered[name].get("parameters") or {}).get("required") or []
+        val = paren.strip().strip("\"'")
+        if len(req) != 1 or not val or "," in val or "=" in val:
+            return None
+        args = {req[0]: val}
+    return ToolCall(id=_call_id(), name=name, input=args)
+
+
+def _cut_written_calls(text: str, known: set[str]) -> tuple[str, list[str]]:
+    """Tool calls written inline as text, ``name(k="v")`` or Gemma-style ``name{k:<|"|>v<|"|>}``
+    (optionally ``call:``-prefixed or in backticks), naming an offered tool. Returns the text
+    without them and the names found. Used only to flag and hide them, never to run them."""
+    if not known or not text:
+        return text, []
+    names = "|".join(sorted((re.escape(n) for n in known), key=len, reverse=True))
+    pat = re.compile(r"`*[ \t]*(?:call:\s*)?\b(" + names + r")\s*(\((?:[^()]|\([^()]*\))*\)|\{.*?\})[ \t]*`*", re.S)
+    found = [m.group(1) for m in pat.finditer(text)]
+    if not found:
+        return text, []
+    return re.sub(r"[ \t]{2,}", " ", pat.sub("", text)).strip(), found
 
 
 def _cut(text: str, spans: list[tuple[int, int]]) -> str:

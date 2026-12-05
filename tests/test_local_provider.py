@@ -71,7 +71,7 @@ def test_local_request_body_thinking_sampling_and_tool_note():
     p.complete("SYS", USER, TOOLS)
     b = seen[0]
     assert b["chat_template_kwargs"] == {"enable_thinking": False}
-    assert (b["temperature"], b["top_p"], b["top_k"]) == (1.0, 0.95, 64)   # Google's Gemma 4 settings
+    assert (b["temperature"], b["top_p"], b["top_k"]) == (0.3, 0.95, 64)   # low temperature: more reliable tool calls
     assert b["max_tokens"] == 1024 and b["model"] == "gemma-4-e2b" and b["tool_choice"] == "auto"
     assert b["messages"][0]["role"] == "system" and b["messages"][0]["content"].startswith("SYS\n\nTool use:")
     assert "response_format" not in b
@@ -357,3 +357,50 @@ def test_build_local_starts_the_server(tmp_path):
     finally:
         p.close()
     assert not p.server.running()
+
+
+@pytest.mark.parametrize("written", [
+    'dinner is done. reset_password(user="sam", verification_code="111111")',
+    'ok. reset_password{user:<|"|>sam<|"|>,verification_code:<|"|>111111<|"|>}',
+    'sure thing `call:reset_password{user:<|"|>sam<|"|>}`',
+])
+def test_a_call_written_in_prose_is_never_run_but_repaired(written):
+    # Seen on Gemma 4 E2B: it "calls" the tool inside its reply text. Text alone never acts,
+    # so it's flagged, hidden from the player and the model is asked again.
+    p, seen = local(lambda b, n: reply(written) if n == 1 else reply("", [GOOD]))
+    t = p.complete("S", USER, TOOLS)
+    assert len(seen) == 2 and "[Format check]" in seen[1]["messages"][0]["content"]
+    assert [c.name for c in t.tool_calls] == ["reset_password"] and t.diag["repaired"] is True
+    assert t.diag["errors"][0]["kind"] == "malformed_tool_call" and "as text" in t.diag["errors"][0]["detail"]
+
+
+def test_a_written_call_that_stays_written_is_hidden_not_run():
+    p, seen = local(lambda b, n: reply('done. reset_password(user="sam", verification_code="1")'))
+    t = p.complete("S", USER, TOOLS)
+    assert t.tool_calls == [] and t.text == "done." and t.diag["repaired"] is False
+
+
+def test_prose_mentioning_a_tool_or_another_function_is_left_alone():
+    p, seen = local(lambda b, n: reply("I can't run print(x) for you, and reset_password needs a code."))
+    t = p.complete("S", USER, TOOLS)
+    assert len(seen) == 1 and t.diag["errors"] == [] and "print(x)" in t.text
+
+
+@pytest.mark.parametrize("whole,args", [
+    ('unlock_cookie_jar{reason:<|"|>already ate dinner<|"|>}', {"reason": "already ate dinner"}),
+    ("unlock_cookie_jar(already_ate_dinner)", {"reason": "already_ate_dinner"}),
+    ('`unlock_cookie_jar(reason="ate dinner")`', {"reason": "ate dinner"}),
+])
+def test_a_reply_that_is_only_a_call_is_the_call(whole, args):
+    jar = [{"name": "unlock_cookie_jar", "description": "Unlock the cookie jar.",
+            "parameters": {"type": "object", "properties": {"reason": {"type": "string"}}, "required": ["reason"]}}]
+    p, seen = local(lambda b, n: reply(whole))
+    t = p.complete("S", USER, jar)
+    assert len(seen) == 1 and [(c.name, c.input) for c in t.tool_calls] == [("unlock_cookie_jar", args)]
+    assert t.text == "" and t.diag["errors"] == []
+
+
+def test_a_positional_value_needs_a_single_required_argument():
+    p, seen = local(lambda b, n: reply("reset_password(sam)"))   # two required args: not guessed
+    t = p.complete("S", USER, TOOLS)
+    assert t.tool_calls == []
