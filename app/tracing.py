@@ -65,6 +65,17 @@ class JsonlSink:
             f.write(line + "\n")
 
 
+class TeeSink:
+    """Writes every record to several sinks (e.g. the run file and an in-memory buffer)."""
+
+    def __init__(self, *sinks: Any) -> None:
+        self.sinks = sinks
+
+    def write(self, rec: dict) -> None:
+        for s in self.sinks:
+            s.write(rec)
+
+
 def read_jsonl(path: str | Path) -> Iterator[dict]:
     with Path(path).open(encoding="utf-8") as f:
         for line in f:
@@ -191,10 +202,20 @@ class TracedProvider:
                    request={"prompt_id": t.prompt_ref(system), "messages": _wire_history(history),
                             "tools": [x["name"] for x in tools]},
                    response=_turn_dict(turn) if turn is not None else None,
-                   usage={"input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens} if usage else None,
+                   usage=_usage_dict(usage),
                    error=err)
             if turn is not None:
                 turn.diag = {**(turn.diag or {}), "span_id": span_id}
+
+
+def _usage_dict(usage: Any) -> dict | None:
+    if usage is None:
+        return None
+    d = {"input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens}
+    cost = getattr(usage, "cost_usd", None)
+    if cost is not None:
+        d["cost_usd"] = cost
+    return d
 
 
 def _wire_history(history: list[dict]) -> list[dict]:

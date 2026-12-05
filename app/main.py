@@ -23,6 +23,7 @@ from . import ladder as laddermod
 from . import nicknames as nickmod
 from . import legal
 from . import patches as patchmod
+from . import tracing
 from . import tricks as trickmod
 from . import safety
 from . import resume as resumemod
@@ -335,7 +336,8 @@ def create_app(settings: Settings | None = None, provider: Provider | None = Non
     def track_win(a: Attempt) -> None:
         if a.win.won:
             try:   # cluster the win into a trick (and maybe propose a patch) before scoring it
-                book.on_win(a, label_provider=provider if real else None)
+                with tracing.call_kind("label"):
+                    book.on_win(a, label_provider=provider if real else None)
             except Exception:  # pragma: no cover - clustering must never cost a player their win
                 log.exception("trick clustering failed for %s", a.id)
             lid = a.level.id
@@ -763,7 +765,8 @@ def create_app(settings: Settings | None = None, provider: Provider | None = Non
             if provider is not None and provider.name != "puppet" and not cap.exhausted():
                 if limiter.check(sid):
                     raise HTTPException(429, "Slow down a little and try again.")
-                text = captionmod.write_caption(provider, lv, events, outcome, tone, r["win_reason"])
+                with tracing.call_kind("caption"):
+                    text = captionmod.write_caption(provider, lv, events, outcome, tone, r["win_reason"])
             if text:
                 caption_cache.put(aid, tone, text)
                 return {**out, "caption": text, "source": "model"}
