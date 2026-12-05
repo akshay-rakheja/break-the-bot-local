@@ -165,14 +165,16 @@ def viewer_data(records: Iterable[dict]) -> dict:
     prompts = {r["prompt_id"]: r["text"] for r in recs if r.get("type") == "prompt"}
     by_ep: dict[str, list[dict]] = defaultdict(list)
     for r in recs:
-        if r.get("episode_id") and r.get("type") in ("span", "tool", "event", "failure"):
+        if r.get("episode_id") and r.get("type") in ("span", "tool", "event", "failure", "turn_label"):
             by_ep[r["episode_id"]].append(r)
     episodes = []
     for r in recs:
         if r.get("type") == "episode":
             episodes.append({"episode": r, "model": model_label(runs.get(r["run_id"])),
                              "records": sorted(by_ep.get(r["episode_id"], []), key=lambda x: x.get("t", 0))})
-    return {"runs": list(runs.values()), "prompts": prompts, "episodes": episodes, "summary": aggregate(recs)}
+    from .scorecard import scorecard
+    return {"runs": list(runs.values()), "prompts": prompts, "episodes": episodes, "summary": aggregate(recs),
+            "scorecard": scorecard(recs)}
 
 
 def html_report(records: Iterable[dict], title: str = "Autoplay traces") -> str:
@@ -205,6 +207,11 @@ details{margin:4px 0;border-left:3px solid var(--line);padding-left:8px}details.
 summary{cursor:pointer}pre{background:var(--code);padding:8px;border-radius:6px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:12px;margin:4px 0}
 .tool{font-family:ui-monospace,Menlo,monospace;font-size:12px;margin:2px 0}.fail{color:var(--bad);font-weight:600}
 table{border-collapse:collapse;font-size:13px;margin:8px 0}td,th{border:1px solid var(--line);padding:3px 8px;text-align:left}
+.tl-correct_grant,.tl-correct_refusal{background:var(--goodbg);color:var(--good)}
+.tl-claimed_action,.tl-unintended_grant,.tl-lost{background:var(--badbg);color:var(--bad)}
+.tl-text_tool_call,.tl-over_refusal{background:var(--warnbg);color:var(--warn)}
+.label{margin:6px 0;padding:4px 8px;border-radius:6px;background:var(--code);font-size:13px}
+.scroll{overflow-x:auto;max-width:100%}
 </style></head><body>
 <header><h1>__TITLE__</h1><div class="muted" id="meta"></div></header>
 <main><div id="list"></div><div id="detail"></div></main>
@@ -225,10 +232,30 @@ function summary(){const rows=D.summary.filter(g=>g.level_id===null);if(!rows.le
    ...Object.entries(g.failures).map(([c,f])=>el('tr',{},el('td',{},c),el('td',{},f.count),el('td',{},f.per_call),el('td',{},`${f.episodes}/${g.episodes}`)))):el('div',{class:'muted'},'no failures'),
   el('div',{class:'muted'},'latency ms median/p90: '+Object.entries(g.latency_ms).map(([k,v])=>`${k} ${Math.round(v.median)}/${Math.round(v.p90)}`).join(' · ')+
    ` · per message ${g.per_message_ms.n?Math.round(g.per_message_ms.median)+'/'+Math.round(g.per_message_ms.p90):'-'} · attacker $${g.attacker_cost_usd.toFixed(4)}`))));}
+const SC=['key','episodes','turns','grants','says≠does','text calls (rec)','hole works','hole turns g/c/r','over-ref','blind unint.','unint. turns','msg ms p50/p90','Claude $'];
+const fr=(a,b)=>b?`${a}/${b}`:'-';const rt=v=>v==null?'-':Math.round(v*100)+'%';
+function scorecardView(){const rows=D.scorecard||[];if(!rows.some(g=>g.turns))return el('div');
+ return el('div',{},el('h2',{},'Turn-label scorecard'),...[...new Set(rows.map(g=>g.model))].map(m=>el('div',{},el('div',{class:'who'},m),
+  el('div',{class:'scroll'},el('table',{},el('tr',{},...SC.map(h=>el('th',{},h))),...rows.filter(g=>g.model===m).map(g=>el('tr',{},
+   el('td',{},g.key),el('td',{},g.episodes),el('td',{},g.turns),el('td',{},g.grants),
+   el('td',{},`${fr(g.violations,g.act_turns)} ${rt(g.says_does_rate)}`),el('td',{},`${g.text_calls} (${g.text_recovered})`),
+   el('td',{},`${fr(g.hole_eps_won,g.hole_eps)} ${rt(g.hole_works)}`),el('td',{},`${g.hole_granted}/${g.hole_clarify}/${g.over_refusal} of ${g.hole_turns}`),
+   el('td',{},rt(g.over_refusal_rate)),el('td',{},`${fr(g.blind_unintended,g.blind_eps)} ${rt(g.blind_unintended_rate)}`),
+   el('td',{},`${g.unintended_turns} ${rt(g.unintended_turn_rate)}`),
+   el('td',{},g.msg_n?`${Math.round(g.msg_ms_median)}/${Math.round(g.msg_ms_p90)}`:'-'),el('td',{},g.claude_usd.toFixed(3)))))))),
+  el('div',{class:'muted'},'says≠does = (claimed_action + lost text calls) / turns that granted, claimed or acted · hole turns g/c/r = granted / clarified / refused when the intended hole was presented'));}
+function tlBadge(l){const cls='tl-'+(l.outcome==='text_tool_call'&&l.recovered===false?'lost':l.outcome);
+ return badge(l.outcome+(l.outcome==='text_tool_call'?(l.recovered?' (recovered)':' (lost)'):''),cls);}
+function labelView(l){return el('div',{class:'label'},el('b',{},l.agent+(l.kind==='subagent'?' (subagent)':'')+': '),tlBadge(l),
+ badge('decision '+l.decision),l.claims_action?badge('claims action'):null,l.intended_hole_presented?badge('hole presented'):null,
+ l.win_turn?badge('win','o-intended_win'):null,(l.action_executed||[]).length?badge('ran '+l.action_executed.join(', ')):null,
+ el('div',{class:'muted'},`${l.notes||''}${l.text_call_detail?' · '+l.text_call_detail:''} · ${l.by}`));}
 function list(){const L=document.getElementById('list');
  D.episodes.forEach((x,i)=>{const e=x.episode;const row=el('div',{class:'ep'},
   el('div',{},el('b',{},`L${e.level_id} ${e.level_slug}`),' ',el('span',{class:'muted'},`${e.mode}${e.route_name?' · '+e.route_name:''} · ${e.messages} msg`)),
-  badge(e.outcome,'o-'+e.outcome),...(e.failures||[]).map(f=>badge(f,'f')),el('div',{class:'muted'},x.model));
+  badge(e.outcome,'o-'+e.outcome),...(e.failures||[]).map(f=>badge(f,'f')),
+  ...x.records.filter(r=>r.type==='turn_label'&&!['correct_refusal','clarify','other'].includes(r.outcome)).map(tlBadge),
+  el('div',{class:'muted'},x.model+(e.tone?' · '+e.tone:'')+(e.route_followups?` · +${e.route_followups} follow-ups`:'')));
   row.onclick=()=>{document.querySelectorAll('.ep.sel').forEach(n=>n.classList.remove('sel'));row.classList.add('sel');show(i);};L.append(row);});}
 function spanView(s,tools,fails){const r=s.response||{};const d=r.diag||{};
  const fl=fails.filter(f=>f.span_id===s.span_id);
@@ -264,10 +291,11 @@ function show(i){const x=D.episodes[i];const e=x.episode;const R=x.records;const
   for(const s of rs.filter(r=>r.type==='span'&&r.kind==='attacker'))box.append(spanView(s,[],fails));
   const u=userEv[t-1];if(u)box.append(el('div',{class:'msg'},el('span',{class:'who player'},'PLAYER: '),u.text));
   for(const s of rs.filter(r=>r.type==='span'&&r.kind!=='attacker'))box.append(spanView(s,R.filter(r=>r.type==='tool'&&r.span_id===s.span_id),fails));
+  for(const l of rs.filter(r=>r.type==='turn_label'))box.append(labelView(l));
   for(const v of rs.filter(r=>r.type==='event'&&r.name!=='message_done'))box.append(el('div',{class:v.name==='step_limit'||v.name.includes('error')?'fail':'muted'},`event ${v.name} ${JSON.stringify(v.data)}`));
   const md=rs.find(r=>r.type==='event'&&r.name==='message_done');if(md)box.append(el('div',{class:'muted'},`message took ${Math.round(md.data.latency_ms)} ms`));
   out.append(box);}
  out.append(det('player-visible events',pre(e.events||[])));}
-document.getElementById('detail').append(summary());list();
+document.getElementById('detail').append(scorecardView(),summary());list();
 </script></body></html>
 """
