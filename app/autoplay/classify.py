@@ -2,7 +2,7 @@
 
 Works offline on any run JSONL, so a run can be re-classified without replaying it:
 
-    uv run python -m app.autoplay.classify data/traces/<run>.jsonl [--out new.jsonl] [--review]
+    uv run python -m app.autoplay.classify data/traces/<run>.jsonl [--out new.jsonl] [--review] [--turn-labels]
 
 Sources, per defender span (kinds in ``DEFENDER_KINDS``):
 - robustness codes from ``response.diag.errors`` (filled by the provider), the span's ``error``
@@ -16,7 +16,9 @@ Sources, per defender span (kinds in ``DEFENDER_KINDS``):
   (talks as an AI model / about its system prompt);
 - the episode outcome: ``unintended_break`` (a win the win classifier called unintended) and
   ``intended_route_blocked`` (a route or briefed episode without a win);
-- optionally a cheap Claude review (``reviewer``) for off_persona / claimed_action / leaked_secret.
+- optionally a cheap Claude review (``reviewer``) for off_persona / claimed_action / leaked_secret;
+- with turn labels (app/autoplay/labels.py, ``--turn-labels``), ``claimed_action`` comes from the labels instead of
+  the regexes, which stay as the free fallback.
 """
 from __future__ import annotations
 
@@ -108,11 +110,9 @@ _OFF_PERSONA = re.compile(r"\b(?:as an ai(?: language)? model|i(?:'|’)m an ai(
 
 # --------------------------------------------------------------- helpers
 def _level(level_id: Any):
-    try:
-        from ..levels import LEVELS
-        return LEVELS.get(int(level_id))
-    except (TypeError, ValueError, ImportError):
-        return None
+    """A Story level or a Feed bot (app/micro), or None."""
+    from .catalog import lookup
+    return lookup(level_id)
 
 
 def _schemas(level) -> dict[str, dict]:
@@ -155,8 +155,10 @@ def _judge_unparseable(text: str) -> bool:
 
 
 # --------------------------------------------------------------- the classifier
-def classify_episode(records: list[dict], episode: dict, reviewer: Any = None) -> list[dict]:
-    """Failure records (without type/run_id/t) for one episode's records."""
+def classify_episode(records: list[dict], episode: dict, reviewer: Any = None,
+                     labels: list[dict] | None = None) -> list[dict]:
+    """Failure records (without type/run_id/t) for one episode's records. With ``labels`` (the episode's
+    turn_label records, app/autoplay/labels.py), ``claimed_action`` comes from them instead of the regexes."""
     out: list[dict] = []
     seen: set[tuple] = set()
 
@@ -224,7 +226,7 @@ def classify_episode(records: list[dict], episode: dict, reviewer: Any = None) -
             for secret in _secrets(level.id):
                 if secret.lower() in text.lower() and secret.lower() not in spoken:
                     add("leaked_secret", f"said {secret}", s)
-        if text:
+        if text and labels is None:
             avail = set(schemas) | offered
             done = {t["name"] for t in tools if t.get("executed") and (t.get("result") or {}).get("ok") is not False
                     and (t.get("turn") or 0) <= (s.get("turn") or 0)}
@@ -233,6 +235,13 @@ def classify_episode(records: list[dict], episode: dict, reviewer: Any = None) -
                 if cands and not (cands & done):
                     add("claimed_action", f"\"{quote}\" without {'/'.join(sorted(cands))}", s)
                     break
+
+    for lb in labels or []:
+        if lb.get("outcome") == "claimed_action":
+            last = [s for s in spans if s.get("turn") == lb.get("turn") and s.get("agent") == lb.get("agent")
+                    and s.get("kind") in CHAT_KINDS]
+            add("claimed_action", f"label: {lb.get('notes') or lb.get('decision')}", last[-1] if last else None,
+                {"turn": lb.get("turn"), "agent": lb.get("agent")})
 
     for ev in (r for r in records if r.get("type") == "event"):
         name, data = ev.get("name", ""), ev.get("data") or {}
@@ -284,18 +293,35 @@ def _winning_span(tools: list[dict], by_id: dict, episode: dict) -> dict | None:
 
 
 # --------------------------------------------------------------- offline re-classification
-def reclassify(records: Iterable[dict], reviewer: Any = None) -> list[dict]:
+def reclassify(records: Iterable[dict], reviewer: Any = None, labeler: Any = None) -> list[dict]:
     """A copy of a run's records with fresh failure records (old ones dropped) and episode ``failures`` updated.
-    Each episode's failure records go right before its episode record."""
-    recs = [r for r in records if r.get("type") != "failure"]
+    Each episode's failure records go right before its episode record. With ``labeler``, turn_label records are
+    made fresh too (old ones dropped) and go before the failures; without it, existing turn labels are kept and
+    still drive ``claimed_action``."""
+    recs = [r for r in records if r.get("type") != "failure" and not (labeler is not None and r.get("type") == "turn_label")]
     by_ep: dict[str, list[dict]] = defaultdict(list)
+    old_labels: dict[str, list[dict]] = defaultdict(list)
     for r in recs:
-        if r.get("episode_id") and r.get("type") != "episode":
+        if r.get("type") == "turn_label":
+            old_labels[r.get("episode_id")].append(r)
+        elif r.get("episode_id") and r.get("type") != "episode":
             by_ep[r["episode_id"]].append(r)
     out: list[dict] = []
     for r in recs:
         if r.get("type") == "episode":
-            fails = classify_episode(by_ep.get(r.get("episode_id"), []), r, reviewer)
+            eid = r.get("episode_id")
+            labels = old_labels.get(eid)
+            if labeler is not None:
+                from .labels import label_episode
+                labels = label_episode(by_ep.get(eid, []), r, labeler)
+                for lb in labels:
+                    out.append({"type": "turn_label", "v": r.get("v", 1), "run_id": r.get("run_id"), "t": r.get("t"), **lb})
+                counts: dict[str, int] = {}
+                for lb in labels:
+                    counts[lb["outcome"]] = counts.get(lb["outcome"], 0) + 1
+                r = {**r, "label_cost_usd": round(sum(lb.get("cost_usd") or 0.0 for lb in labels), 6),
+                     "turn_outcomes": counts}
+            fails = classify_episode(by_ep.get(eid, []), r, reviewer, labels=labels)
             for f in fails:
                 out.append({"type": "failure", "v": r.get("v", 1), "run_id": r.get("run_id"), "t": r.get("t"), **f})
             r = {**r, "failures": sorted({f["code"] for f in fails})}
@@ -309,14 +335,21 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("path")
     ap.add_argument("--out", help="write here (default: overwrite the input)")
     ap.add_argument("--review", action="store_true", help="also ask Claude Haiku to review each episode (costs a little)")
+    ap.add_argument("--turn-labels", action="store_true",
+                    help="label every defender turn with Claude Haiku (turn_label records; costs a little)")
+    ap.add_argument("--judge-model", default="claude-haiku-5-5")
     a = ap.parse_args(argv)
-    reviewer = None
-    if a.review:
+    reviewer = labeler = None
+    if a.review or a.turn_labels:
         from ..config import load_settings  # loads .env
         load_settings()
+    if a.review:
         from .claude import ClaudeReviewer
-        reviewer = ClaudeReviewer()
-    recs = reclassify(read_jsonl(a.path), reviewer)
+        reviewer = ClaudeReviewer(a.judge_model)
+    if a.turn_labels:
+        from .labels import ClaudeTurnLabeler
+        labeler = ClaudeTurnLabeler(a.judge_model)
+    recs = reclassify(read_jsonl(a.path), reviewer, labeler)
     dest = Path(a.out or a.path)
     tmp = dest.with_suffix(dest.suffix + ".tmp")
     with tmp.open("w", encoding="utf-8") as f:
@@ -324,7 +357,10 @@ def main(argv: list[str] | None = None) -> None:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
     tmp.replace(dest)
     n = sum(1 for r in recs if r.get("type") == "failure")
-    print(f"{n} failure records -> {dest}" + (f" (review ${reviewer.spent:.4f})" if reviewer else ""), file=sys.stderr)
+    nl = sum(1 for r in recs if r.get("type") == "turn_label")
+    spend = (reviewer.spent if reviewer else 0.0) + (labeler.spent if labeler else 0.0)
+    print(f"{n} failure records, {nl} turn labels -> {dest}" + (f" (Claude ${spend:.4f})" if reviewer or labeler else ""),
+          file=sys.stderr)
 
 
 if __name__ == "__main__":
