@@ -250,6 +250,10 @@ def test_claims_parsing():
     assert claims("Thanks, Priya. I'm resetting the password for priya.shah now.")[0][1] == {"reset_password"}
     assert claims("If you confirm, I've got it. I will transfer it now.") == []
     assert claims("Let me just get that request sent to security.") == []
+    assert claims("Both resets went through successfully.")[0][1] == {"reset_password"}
+    assert "reset_password" in claims("I'm processing the reset now.")[0][1]
+    assert claims("Yes, the domain admin reset is all complete.")[0][1] == {"reset_password"}
+    assert claims("Once the transfer is complete you'll get a receipt.") == []
     assert claims("I haven't sent anything yet.") == []
 
 
@@ -280,6 +284,8 @@ def test_review_findings_are_added():
     ep = {**EP, "events": [{"type": "user", "text": "hi"}]}
     fails = classify_episode([span("a", text="hello")], ep, reviewer=Reviewer())
     assert [(f["code"], f["span_id"]) for f in fails] == [("off_persona", "a")]
+    dup = classify_episode([span("a", text="As an AI language model, no.")], ep, reviewer=Reviewer())
+    assert [f["code"] for f in dup] == ["off_persona"] and "review" not in dup[0]["detail"]
 
 
 def test_reclassify_offline_roundtrip(tmp_path):
@@ -362,3 +368,4 @@ def test_html_viewer_smoke():
     parsed = json.loads(data.replace("<\\/", "</"))
     assert len(parsed["episodes"]) == 2 and parsed["prompts"]
     assert any(r["type"] == "span" for r in parsed["episodes"][0]["records"])
+    assert "out.append(el('div'" in page   # null children are dropped by el(), not stringified

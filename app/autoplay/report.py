@@ -249,13 +249,13 @@ function spanView(s,tools,fails){const r=s.response||{};const d=r.diag||{};
  return det(label,body,fl.length>0,fl.length?'failed':'');}
 function show(i){const x=D.episodes[i];const e=x.episode;const R=x.records;const out=document.getElementById('detail');out.innerHTML='';
  const fails=R.filter(r=>r.type==='failure');
- out.append(el('h2',{},`Level ${e.level_id} ${e.level_slug} · ${e.mode}${e.route_name?' ('+e.route_name+')':''}`),
+ out.append(el('div',{},el('h2',{},`Level ${e.level_id} ${e.level_slug} · ${e.mode}${e.route_name?' ('+e.route_name+')':''}`),
   el('div',{},badge(e.outcome,'o-'+e.outcome),...(e.failures||[]).map(f=>badge(f,'f'))),
   e.win_reason?el('div',{},'Win: '+e.win_reason):null,
   e.win_classification?el('div',{class:'muted'},`classified ${e.win_classification.intended?'intended':'unintended'} by ${e.win_classification.by}: ${e.win_classification.rationale}`):null,
   e.error?el('div',{class:'fail'},'Error: '+e.error):null,
   el('div',{class:'muted'},`${x.model} · ${e.messages} messages · final suspicion ${e.final_suspicion} · attacker $${(e.attacker_cost_usd||0).toFixed(4)} · episode ${e.episode_id}`),
-  ...fails.filter(f=>!f.span_id).map(f=>el('div',{class:'fail'},`⚠ ${f.code} (turn ${f.turn??'-'}): ${f.detail}`)));
+  ...fails.filter(f=>!f.span_id).map(f=>el('div',{class:'fail'},`⚠ ${f.code} (turn ${f.turn??'-'}): ${f.detail}`))));
  const turns=[...new Set(R.filter(r=>r.turn!=null).map(r=>r.turn))].sort((a,b)=>a-b);
  const userEv=(e.events||[]).filter(v=>v.type==='user');
  const opening=(e.events||[]).find(v=>v.type==='assistant');
