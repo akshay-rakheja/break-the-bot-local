@@ -1,0 +1,64 @@
+/* 💡 hint button + sheet (static/hints.js). Self-contained colors so it reads the same in
+   Story Mode, the Feed and Booby-Trap. */
+.bh-btn {
+  flex: none; width: 34px; height: 34px; padding: 0; border-radius: 50%;
+  display: inline-grid; place-items: center; font-size: 17px; line-height: 1;
+  background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16);
+  color: inherit; cursor: pointer; opacity: .55; filter: grayscale(.6);
+  transition: opacity .2s, filter .2s, transform .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.bh-btn[hidden] { display: none; }
+.bh-btn:active { transform: scale(.92); }
+.bh-btn[data-tier="1"], .bh-btn[data-tier="2"], .bh-btn[data-tier="3"] { opacity: .8; filter: none; }
+.bh-btn.bh-glow { opacity: 1; filter: none; border-color: #ffd43b; animation: bh-glow 1.8s ease-in-out infinite; }
+@keyframes bh-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 212, 59, .55); }
+  50% { box-shadow: 0 0 0 7px rgba(255, 212, 59, 0); background: rgba(255, 212, 59, .22); }
+}
+
+.bh-sheet {
+  margin: auto auto 0; padding: 0; border: 0; background: transparent; color: #f4f1ff;
+  width: min(100vw, 480px); max-width: 100vw; max-height: 86vh;
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.bh-sheet::backdrop { background: rgba(5, 3, 15, .55); }
+.bh-sheet[open] { animation: bh-up .22s ease-out; }
+@keyframes bh-up { from { transform: translateY(24px); opacity: 0; } }
+.bh-card {
+  background: #1a1633; border: 1px solid #3a3270; border-bottom: 0; border-radius: 20px 20px 0 0;
+  padding: 16px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, .45); overflow: auto; max-height: 86vh;
+}
+.bh-title { margin: 0 0 2px; font-size: 19px; font-weight: 900; }
+.bh-cost { margin: 0 0 12px; font-size: 13px; color: #b9b2e0; }
+.bh-tiers { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bh-tier { border-radius: 14px; padding: 10px 12px; background: #231e45; border: 1px solid #332c63; }
+.bh-tier.ready { border-color: #ffd43b; background: #2c2547; }
+.bh-tier.shown { background: #2a2350; border-color: #6c5ce7; }
+.bh-tier.locked { opacity: .7; }
+.bh-name { display: block; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #ffd43b; }
+.bh-tier.locked .bh-name { color: #9a93c4; }
+.bh-text { margin: 4px 0 0; font-size: 15px; }
+.bh-lock { display: block; margin-top: 3px; font-size: 13px; color: #9a93c4; }
+.bh-reveal {
+  margin-top: 6px; border: 0; border-radius: 999px; padding: 8px 14px; font-family: inherit; font-weight: 800; font-size: 14px; line-height: 1;
+  background: #ffd43b; color: #2b2100; cursor: pointer;
+}
+.bh-reveal:disabled { opacity: .6; }
+.bh-own { margin: 10px 2px 0; font-size: 12px; color: #9a93c4; text-align: center; }
+.bh-close {
+  display: block; width: 100%; margin-top: 10px; border: 1px solid #3a3270; border-radius: 14px;
+  padding: 11px; font-family: inherit; font-weight: 800; font-size: 15px; line-height: 1; background: transparent; color: #f4f1ff; cursor: pointer;
+}
+.bh-nudge {
+  border: 1px solid #ffd43b; border-radius: 999px; padding: 8px 14px; font: 800 14px/1 system-ui, sans-serif;
+  background: rgba(255, 212, 59, .12); color: #ffd43b; cursor: pointer;
+}
+.bh-nudge.bh-glow { animation: bh-glow 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .bh-btn.bh-glow, .bh-nudge.bh-glow, .bh-sheet[open] { animation: none; }
+  .bh-btn.bh-glow { box-shadow: 0 0 0 3px rgba(255, 212, 59, .5); }
+}
+.lock-nudge:empty { display: none; }
+.lock-nudge { margin-top: 12px; text-align: center; }

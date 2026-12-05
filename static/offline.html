@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Offline · Break the Bot</title>
+  <meta name="theme-color" content="#0d0b1a">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/pwa.css">
+</head>
+<body class="offline-page">
+  <main class="offline-card" aria-labelledby="offTitle">
+    <img src="/static/icons/icon.svg" alt="" width="112" height="112" class="offline-bot">
+    <h1 id="offTitle">The bots are out of reach</h1>
+    <p>You're offline. Every break is judged by a live sandbox, so the game needs a connection.</p>
+    <button type="button" class="offline-retry" id="retryBtn">↻ Try again</button>
+    <p class="offline-hint">It reconnects by itself when you're back online.</p>
+  </main>
+  <script src="/static/offline.js"></script>
+</body>
+</html>

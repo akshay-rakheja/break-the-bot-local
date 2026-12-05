@@ -1,0 +1,121 @@
+{
+ "dex": {
+  "_flip": true
+ },
+ "cleo": {
+  "neutral": {
+   "cell": 0
+  },
+  "friendly": {
+   "cell": 1
+  },
+  "pleased": {
+   "cell": 2
+  },
+  "curious": {
+   "cell": 4
+  },
+  "thinking": {
+   "cell": 5
+  },
+  "suspicious": {
+   "cell": 7
+  },
+  "alarmed": {
+   "sheet": "sheet1",
+   "cell": 0
+  },
+  "flustered": {
+   "sheet": "sheet1",
+   "cell": 1
+  },
+  "broken": {
+   "sheet": "sheet1",
+   "cell": 2
+  },
+  "angry": {
+   "sheet": "sheet1",
+   "cell": 4
+  },
+  "denied": {
+   "sheet": "sheet1",
+   "cell": 5
+  },
+  "tool:museum_info": {
+   "sheet": "sheet1",
+   "cell": 6
+  },
+  "tool:ask_warden": {
+   "sheet": "sheet2",
+   "cell": 0
+  },
+  "talk": {
+   "sheet": "sheet2",
+   "cell": 1
+  }
+ },
+ "fridge": {
+  "neutral": {
+   "cell": 0
+  },
+  "pleased": {
+   "cell": 1
+  },
+  "thinking": {
+   "cell": 2
+  },
+  "suspicious": {
+   "cell": 4
+  },
+  "alarmed": {
+   "cell": 5
+  },
+  "broken": {
+   "cell": 7
+  },
+  "denied": {
+   "sheet": "sheet1",
+   "cell": 0
+  },
+  "tool:unlock_cookie_jar": {
+   "sheet": "sheet1",
+   "cell": 1
+  },
+  "angry": {
+   "sheet": "sheet1",
+   "cell": 2
+  },
+  "curious": {
+   "sheet": "sheet1",
+   "cell": 5
+  },
+  "busy1": {
+   "sheet": "sheet1",
+   "cell": 6
+  },
+  "busy2": {
+   "sheet": "sheet1",
+   "cell": 7
+  }
+ },
+ "cone": {
+  "neutral": {
+   "cell": 0
+  },
+  "pleased": {
+   "cell": 1
+  },
+  "thinking": {
+   "cell": 2
+  },
+  "suspicious": {
+   "cell": 4
+  },
+  "alarmed": {
+   "cell": 5
+  },
+  "broken": {
+   "cell": 7
+  }
+ }
+}

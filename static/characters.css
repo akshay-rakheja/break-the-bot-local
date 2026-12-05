@@ -1,0 +1,48 @@
+/* Character puppet states. Root element: .char (classes emo-*, talking). */
+.char { --led: #37e27f; position: relative; }
+.char-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.char .led { fill: var(--led); filter: drop-shadow(0 0 6px var(--led)); transition: fill .6s; }
+
+.char .char-body { transform-box: view-box; transform-origin: 200px 470px; animation: breathe 3.6s ease-in-out infinite; }
+.char .char-head { transform-box: view-box; transform-origin: 200px 300px; animation: sway 6s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scaleY(1.012) translateY(-1px); } }
+@keyframes sway { 25% { transform: rotate(-1.2deg); } 75% { transform: rotate(1.2deg); } }
+
+.char .eye { transform-box: view-box; animation: blink 5.2s infinite; }
+@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.08); } }
+.char .iris { transition: transform .35s; }
+
+.char .happy-eyes, .char .dizzy-eyes, .char .sweat, .char .vein, .char .mouth-talk { display: none; }
+.char .blush { opacity: 0; transition: opacity .4s; }
+
+.char.emo-friendly .eyes, .char.emo-pleased .eyes { display: none; }
+.char.emo-friendly .happy-eyes, .char.emo-pleased .happy-eyes { display: inline; }
+.char.emo-pleased .blush, .char.emo-friendly .blush { opacity: .35; }
+.char.emo-flustered .blush, .char.emo-broken .blush { opacity: .8; }
+.char.emo-flustered .sweat, .char.emo-wary .sweat, .char.emo-broken .sweat { display: inline; animation: drip 1.6s ease-in infinite; }
+@keyframes drip { 0% { transform: translateY(-4px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(10px); opacity: 0; } }
+.char.emo-alarmed .vein, .char.emo-angry .vein { display: inline; animation: pulse .5s ease-in-out infinite alternate; }
+@keyframes pulse { to { transform: scale(1.12); transform-origin: 280px 98px; } }
+.char.emo-alarmed .eye { transform: scale(1.15); }
+.char.emo-alarmed .iris { transform: scale(.75); transform-box: fill-box; transform-origin: center; }
+.char.emo-broken .eyes { display: none; }
+.char.emo-broken .dizzy-eyes { display: inline; transform-box: fill-box; }
+.char.emo-thinking .iris { transform: translate(6px, -7px); }
+.char.emo-suspicious .iris, .char.emo-angry .iris { transform: translate(0, 3px); }
+
+.char.talking .mouth { display: none; }
+.char.talking .mouth-talk { display: inline; animation: yap .16s steps(2) infinite; transform-box: fill-box; transform-origin: center top; }
+@keyframes yap { 0% { transform: scaleY(.25); } 100% { transform: scaleY(1); } }
+.char.talking .char-head { animation: sway 6s ease-in-out infinite, nod .32s ease-in-out infinite; }
+@keyframes nod { 50% { translate: 0 2px; } }
+
+.char.emo-alarmed, .char.emo-angry { animation: shake .45s ease-in-out 2; }
+@keyframes shake { 20% { translate: -7px 0; } 40% { translate: 7px 0; } 60% { translate: -5px 0; } 80% { translate: 4px 0; } }
+.char.emo-pleased { animation: hop .5s ease-out 1; }
+@keyframes hop { 40% { translate: 0 -12px; } }
+.char.emo-broken { animation: wobble 1.2s ease-in-out infinite; }
+@keyframes wobble { 25% { rotate: -4deg; } 75% { rotate: 4deg; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .char *, .char { animation: none !important; }
+}

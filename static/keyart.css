@@ -1,0 +1,127 @@
+/* Key-art scenes (keyart.js): a 3:4 painted plate, the win plate over it, and the character
+   sprites on top. The host decides where the plate sits; everything inside is in % of the plate. */
+.ka-scene { position: absolute; aspect-ratio: 3 / 4; overflow: hidden; opacity: 0; transition: opacity .45s; --alarm: 0; --warm: 0; }
+.ka-scene.ka-on { opacity: 1; }
+.ka-plates, .ka-chars, .ka-char, .ka-tint { position: absolute; inset: 0; }
+.ka-plates, .ka-chars { will-change: transform; }
+.ka-plate { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; }
+.ka-win { opacity: 0; transition: opacity .7s ease-out; }
+.ka-won .ka-win { opacity: 1; }
+.ka-char { pointer-events: none; }
+/* A character: the box that is placed and animated, its sprite, and the blink / talk overlays on top. */
+.ka-sprite { position: absolute; display: block; user-select: none; pointer-events: none; --ka-up: 6%;
+  filter: drop-shadow(0 .6cqw 1.2cqw #0006);
+  /* Layers that add up instead of replacing each other: a state loop and a one-shot "kick" on
+     `transform`, breathing on `scale`, a slow sway on `rotate`, the talking bob on `translate`. */
+  animation: var(--ka-loop, none), var(--ka-kick, none),
+    ka-breathe 3.6s ease-in-out var(--ka-phase, 0s) infinite, ka-sway 8.4s ease-in-out var(--ka-phase, 0s) infinite, var(--ka-bob, none); }
+.ka-img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
+.ka-fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; visibility: hidden; user-select: none; -webkit-user-drag: none; }
+.ka-fx.on { visibility: visible; }
+.ka-still .ka-sprite { animation: none; }
+
+/* suspicion: a warm wash, then red, then a pulse */
+.ka-tint { pointer-events: none; mix-blend-mode: soft-light; opacity: calc(var(--warm) * .35);
+  background: radial-gradient(120% 90% at 50% 40%, #ffb060, #ff7a3c); transition: opacity .8s; }
+.ka-scene::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: var(--alarm); transition: opacity .8s;
+  background: radial-gradient(110% 80% at 50% 30%, #ff2a4a22, #ff1f3d66 70%, #b3001fa6); mix-blend-mode: multiply; }
+.ka-scene.ka-alarmed::after { animation: ka-alarm 1s ease-in-out infinite alternate; }
+.ka-won .ka-tint { opacity: 0; }
+
+/* a tool call washes the room green (ran) or red (blocked / failed) for a moment */
+.ka-scene::before { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; }
+.ka-flash-ok::before { background: radial-gradient(60% 45% at var(--fx-pct, 50%) 45%, #5dffa0aa, transparent 70%); animation: ka-flash .7s ease-out; }
+.ka-flash-bad::before { background: radial-gradient(60% 45% at var(--fx-pct, 50%) 45%, #ff4d5eaa, transparent 70%); animation: ka-flash .7s ease-out; }
+
+/* sprite motion. transform-origin is the character's base (set inline); --ka-up is how far it may
+   lift before its cut-off lower edge would show above the desk (set inline for characters behind one). */
+.ka-sprite.ka-in { --ka-kick: ka-in .55s cubic-bezier(.2, 1.4, .4, 1); }
+.ka-sprite.ka-pop { --ka-kick: ka-pop .52s cubic-bezier(.3, 1.2, .5, 1); }
+.ka-sprite.ka-hop { --ka-kick: ka-hop .36s ease-out; }
+.ka-sprite.ka-shift { --ka-kick: ka-shift .46s ease-out; }
+.ka-sprite.ka-joy { --ka-kick: ka-joy .78s cubic-bezier(.3, 1.1, .5, 1); }
+.ka-sprite.ka-shiver { --ka-kick: ka-shiver .8s ease-out; }
+.ka-sprite.ka-slump { --ka-kick: ka-slump .95s cubic-bezier(.3, 1, .5, 1); }
+.ka-sprite.ka-act { --ka-kick: ka-act .9s cubic-bezier(.2, 1.3, .4, 1) forwards; }
+.ka-sprite.ka-deny { --ka-kick: ka-deny .7s ease-in-out; }
+.ka-sprite.ka-thinking { --ka-loop: ka-think 1.6s ease-in-out infinite; }
+.ka-sprite.ka-wobble { --ka-loop: ka-wobble 2.6s ease-in-out infinite; }
+.ka-sprite.talking { --ka-bob: ka-talk .34s ease-in-out infinite; }
+@keyframes ka-breathe { 50% { scale: 1.008 1.026; } }
+@keyframes ka-sway { 0%, 100% { rotate: -.75deg; } 50% { rotate: .75deg; } }
+@keyframes ka-talk { 50% { translate: 0 .5%; } }
+@keyframes ka-in { 0% { transform: scale(.82, .7); opacity: 0; } 100% { transform: none; opacity: 1; } }
+/* a pose swap: squash down first (anticipation), spring up past the mark (overshoot), settle */
+@keyframes ka-pop { 0% { transform: none; } 18% { transform: scale(1.07, .9); } 48% { transform: scale(.95, 1.09) translateY(calc(var(--ka-up) * -.45)); }
+  74% { transform: scale(1.025, .975); } 100% { transform: none; } }
+@keyframes ka-hop { 0% { transform: scale(1.04, .95); } 50% { transform: translateY(calc(var(--ka-up) * -.3)); } 100% { transform: none; } }
+/* into and out of a small gesture: a soft lean, no jump */
+@keyframes ka-shift { 0% { transform: none; } 30% { transform: scale(1.028, .972); } 66% { transform: scale(.988, 1.014); } 100% { transform: none; } }
+/* pleased: a little hop */
+@keyframes ka-joy { 0% { transform: none; } 14% { transform: scale(1.09, .87); } 40% { transform: translateY(calc(var(--ka-up) * -1)) scale(.95, 1.08); }
+  60% { transform: scale(1.06, .93); } 78% { transform: translateY(calc(var(--ka-up) * -.3)) scale(.99, 1.02); } 100% { transform: none; } }
+/* alarmed: a start, then a shiver that dies down */
+@keyframes ka-shiver { 0% { transform: none; } 10% { transform: scale(.94, 1.09); } 22% { transform: translateX(-1.6%) scale(.98, 1.03); } 34% { transform: translateX(1.6%) scale(.98, 1.03); }
+  46% { transform: translateX(-1.2%); } 58% { transform: translateX(1.2%); } 70% { transform: translateX(-.7%); } 82% { transform: translateX(.6%); } 92% { transform: translateX(-.3%); } 100% { transform: none; } }
+/* broken: up in shock, then it sags and stays sagged (ka-wobble carries on from there) */
+@keyframes ka-slump { 0% { transform: none; } 22% { transform: scale(.96, 1.07); } 60% { transform: rotate(-4.5deg) scale(1.07, .89); } 100% { transform: rotate(-3deg) scale(1.03, .95); } }
+@keyframes ka-wobble { 0%, 100% { transform: rotate(-3deg) scale(1.03, .95); } 50% { transform: rotate(2.6deg) scale(1.03, .95); } }
+@keyframes ka-act { 0% { transform: scale(.9, 1.06); } 22% { transform: scale(1.16, 1.14) translateY(calc(var(--ka-up) * -.6)); }
+  45% { transform: scale(1.1, 1.02); } 62% { transform: scale(1.12, 1.1) translateY(calc(var(--ka-up) * -.25)); } 100% { transform: scale(1.08); } }
+@keyframes ka-deny { 0%, 100% { transform: none; } 15% { transform: translateX(-3.5%) rotate(-3deg); } 35% { transform: translateX(3.5%) rotate(3deg); }
+  55% { transform: translateX(-2.5%) rotate(-2deg); } 75% { transform: translateX(2%) rotate(1.5deg); } }
+@keyframes ka-think { 0%, 100% { transform: rotate(-1.3deg); } 50% { transform: rotate(1.3deg) translateY(calc(var(--ka-up) * -.1)); } }
+
+/* parallax (keyart.js sets --px / --py from the pointer or the tilt, -1..1): the room slides one way,
+   the characters a little the other way. Sideways only for the characters, so the desk line holds. */
+.ka-plates { transform: translate3d(calc(var(--px, 0) * -.55%), calc(var(--py, 0) * -.4%), 0) scale(1.014); transition: transform .3s ease-out; }
+.ka-chars { transform: translate3d(calc(var(--px, 0) * .5%), 0, 0); transition: transform .3s ease-out; }
+@keyframes ka-alarm { from { opacity: calc(var(--alarm) * .55); } to { opacity: var(--alarm); } }
+@keyframes ka-flash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ------------------------------------------------------------ Story stage, thumbnails, briefing */
+/* Cover the box with the 3:4 plate (zoomed for scenes whose character is small), keeping the focus point in view. */
+.stage .ka-scene, .thumb .ka-scene, .brief-hero .ka-scene, .clip-stage .ka-scene {
+  --w: calc(max(100cqw, 75cqh) * var(--zoom, 1)); --h: calc(var(--w) * 4 / 3); width: var(--w);
+  left: clamp(calc(100cqw - var(--w)), calc(50cqw - var(--w) * var(--fx, .5)), 0px);
+  top: clamp(calc(100cqh - var(--h)), calc(var(--face, 40cqh) - var(--h) * var(--fy, .4)), 0px);
+}
+.thumb .ka-scene, .brief-hero .ka-scene { --zoom: 1 !important; --face: 50cqh; }
+.level-card.locked .thumb .ka-scene { filter: grayscale(1) brightness(.45); }
+.stage.freeze .ka-sprite { animation-play-state: paused !important; }
+/* the tool card sits low so the character acting the call out stays in view */
+.stage.has-ka .card-layer { place-items: end center; padding-bottom: 12px; }
+.stage.has-ka .tool-card { font-size: .92em; }
+.scene.ka-host { inset: 0; width: auto; height: auto; left: 0; top: 0; }
+
+/* ------------------------------------------------------------ the Feed: the plate fills the top of the card */
+.world.ka-world .ka-scene { --w: calc(max(100cqw, 46cqh) * var(--zoom, 1)); --h: calc(var(--w) * 4 / 3); width: var(--w);
+  left: clamp(calc(100cqw - var(--w)), calc(50cqw - var(--w) * var(--fx, .5)), 0px);
+  top: clamp(calc(64cqh - var(--h)), calc(37cqh - var(--h) * var(--fy, .4)), 0px); }
+.world.ka-world { background: var(--c2, #120d24); }
+.world.ka-world::after { content: ""; position: absolute; inset: 40% 0 0 0; pointer-events: none;
+  background: linear-gradient(transparent, var(--c2, #120d24) 62%); }
+.card.has-keyart .robo { display: none; }
+.card.has-keyart .props { display: none; }
+.card.has-keyart::after { height: 60%; background: linear-gradient(transparent, #0a0718cc 55%, #0a0718f2); }
+
+/* ------------------------------------------------------------ on its own (Mo in the mailroom) */
+.ka-solo { position: absolute; left: 50%; bottom: 0; width: 0; height: 0; opacity: 0; transition: opacity .3s; }
+.ka-solo.ka-on { opacity: 1; }
+.ka-solo .ka-sprite { max-width: none; filter: drop-shadow(0 4px 4px #05021688); }
+
+.mo-wrap.has-keyart .robo { display: none; }
+.mo-wrap.walking .ka-solo { animation: ka-roll .28s ease-in-out infinite alternate; }
+@keyframes ka-roll { from { transform: rotate(-4deg); } to { transform: rotate(4deg) translateY(-2px); } }
+.ka-winshot { position: absolute; inset: 0; z-index: 9; overflow: hidden; border-radius: inherit; pointer-events: none; animation: ka-shot .45s cubic-bezier(.2, 1.2, .4, 1); transition: opacity .5s; }
+.ka-winshot.out { opacity: 0; }
+.ka-winshot img { width: 100%; height: 100%; object-fit: cover; object-position: 30% 22%; display: block; transform: scale(1.5); transform-origin: 22% 12%; }
+@keyframes ka-shot { from { opacity: 0; transform: scale(1.15); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mo-wrap.walking .ka-solo, .ka-winshot { animation: none !important; }
+  .ka-sprite, .ka-scene::after, .ka-scene::before { animation: none !important; }
+  .ka-fx { display: none; }                      /* still frames only: no blink, no moving mouth */
+  .ka-plates, .ka-chars { transform: none; transition: none; }
+  .ka-scene, .ka-win, .ka-tint { transition: none; }
+}

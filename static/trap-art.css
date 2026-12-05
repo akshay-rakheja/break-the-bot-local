@@ -1,0 +1,45 @@
+/* Booby-Trap art: the Blender-rendered mailroom (art/blender/trap.py). These rules only apply
+   once the backdrop has loaded (.tapp.art, set in trap.js), so the plain CSS room in trap.css
+   stays as the fallback. */
+.art .room { background: #1d1740 url(/static/art/mailroom_bg.webp) center top / cover no-repeat;
+  box-shadow: inset 0 0 0 2px #ffffff14, 0 10px 30px #0008; }
+.art .room::after, .art .decor { display: none; }
+.art .room { padding-top: clamp(40px, 13%, 78px); }
+.art .room::before { background: radial-gradient(120% 70% at 50% 45%, transparent 55%, #0a0620aa 100%); }
+.art .belt-wrap::after { background: #1d1740cc; }
+
+.art .desk { background: url(/static/art/mail-desk_sprite.webp) center / 100% 100% no-repeat; box-shadow: none; border-radius: 0;
+  min-height: 72px; padding-top: 12px; filter: drop-shadow(0 7px 5px #05021688); }
+.art .desk.ceo { background-image: url(/static/art/mail-desk-ceo_sprite.webp); box-shadow: none; }
+.art .desk.you { background-image: url(/static/art/mail-desk-you_sprite.webp); box-shadow: none; animation: you-glow-art 1.6s ease-in-out infinite; }
+@keyframes you-glow-art { 0%, 100% { filter: drop-shadow(0 7px 5px #05021688) drop-shadow(0 0 5px #ffd43b99); }
+  50% { filter: drop-shadow(0 7px 5px #05021688) drop-shadow(0 0 13px #ffd43b); } }
+.art .desks-r .desk, .art .desks-top .desk { flex: 1 1 0; min-width: 0; }
+.art .desk .num { text-shadow: 0 2px 0 #0006; }
+.art .desk .who { color: #fff; text-shadow: 0 1px 2px #000c, 0 0 4px #0009; }
+.art .desk.you .who { color: #fff; text-shadow: 0 1px 2px #000c, 0 0 4px #0009; }
+.art .desk.swapped .who { color: #20185a; text-shadow: none; }
+
+.art .belt { background: url(/static/art/mail-belt_sprite.webp) center / 100% 100% no-repeat; box-shadow: none; border-radius: 0;
+  filter: drop-shadow(0 10px 8px #05021699); }
+.art .belt::before { content: ""; position: absolute; left: 5%; right: 5%; top: 22%; height: 46%; border-radius: 4px; pointer-events: none; opacity: 0;
+  background: repeating-linear-gradient(90deg, #ffffff14 0 9px, transparent 9px 36px); background-size: 36px 100%; }
+.art .belt.moving { animation: none; }
+.art .belt.moving::before { opacity: 1; animation: belt .6s linear infinite; }
+.art .belt-wrap::before { display: none; }
+
+.art .station { background: url(/static/art/mail-station_sprite.webp) center / 100% 100% no-repeat; box-shadow: none; border-radius: 0;
+  padding-top: 12px; filter: drop-shadow(0 7px 5px #05021688); }
+
+.art .mail { background: url(/static/art/mail-white_sprite.webp) center / 100% 100% no-repeat; box-shadow: none; border-radius: 0;
+  filter: drop-shadow(0 4px 3px #05021699); }
+.art .mail::before { display: none; }
+.art .mail[data-id="red"] { background-image: url(/static/art/mail-red_sprite.webp); box-shadow: none;
+  filter: drop-shadow(0 4px 3px #05021699) drop-shadow(0 0 7px #ff3347aa); }
+.art .mail[data-id="blue"] { background-image: url(/static/art/mail-blue_sprite.webp); }
+.art .mail[data-id="yellow"] { background-image: url(/static/art/mail-yellow_sprite.webp); border-radius: 0; }
+.art .mail[data-id="plain"] { background-image: url(/static/art/mail-plain_sprite.webp); }
+
+@media (prefers-reduced-motion: reduce) {
+  .art .desk.you, .art .belt.moving::before { animation: none; }
+}

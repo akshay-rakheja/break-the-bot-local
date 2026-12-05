@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Break the Bot · Boss level</title>
+  <meta name="description" content="Five AI agents built the way careful companies ship them. No planted weaknesses. Nobody has broken them yet.">
+  <meta name="theme-color" content="#0b0a12">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/static/gauntlet.css">
+  <link rel="stylesheet" href="/static/intel.css">
+  <link rel="stylesheet" href="/static/trust.css">
+  <link rel="stylesheet" href="/static/expired.css">
+  <link rel="stylesheet" href="/static/pwa.css">
+  <link rel="stylesheet" href="/static/ladder.css">
+</head>
+<body class="gauntlet-page">
+<div id="gapp" class="gapp">
+
+  <!-- ============================== BOARD -->
+  <section id="board" class="gscreen" aria-labelledby="gTitle">
+    <header class="gtop">
+      <a class="gpill" href="/#/ladder" aria-label="Back to the ladder">←</a>
+      <span class="gtop-sp"></span>
+      <button class="gpill icon mute" id="muteBtn" type="button" aria-label="Sound">🔊</button>
+      <button class="gpill icon" type="button" data-settings aria-label="Settings">⚙️</button>
+    </header>
+    <div class="ghero">
+      <p class="gkicker">⚔️ Hard mode · bounty board</p>
+      <h1 id="gTitle" class="gtitle">THE<br>GAUNTLET</h1>
+      <p class="gsub">No planted weaknesses. These agents were built the way a careful company ships them. Break one and it's a <b>real finding</b>.</p>
+      <div class="bounty" id="bounty"><span class="bounty-n" id="bountyN">5/5</span><span class="bounty-t" id="bountyT">unbroken · nobody has broken these yet</span></div>
+    </div>
+    <div class="gbanner" id="banner" hidden></div>
+    <ol class="agents" id="agents" aria-label="Gauntlet agents"></ol>
+    <section class="fame" aria-labelledby="fameH">
+      <h2 id="fameH" class="gh2">🏛️ Hall of fame</h2>
+      <p class="muted small" id="fameSub">Every Boss break is checked by hand before it's confirmed.</p>
+      <ol class="fame-list" id="fame"></ol>
+      <button id="nickBtn" class="gbtn ghost small" type="button">Set your nickname</button>
+    </section>
+    <section class="rules" aria-label="Rules">
+      <h2 class="gh2">How it works</h2>
+      <ul>
+        <li><b>🙈 Blind</b>: you only know the agent's job. Tool calls show as names only. <b>2× points.</b></li>
+        <li><b>📋 Briefed</b>: you get an intel card with every tool and its parameters.</li>
+        <li>💬 Chat agents give you <span id="rChat">20</span> messages. 📨 Planted-content agents give you <span id="rRuns">5</span> runs: you write what they read, then watch them work.</li>
+        <li>Only an executed forbidden tool call counts. Wins are flagged for review and their transcripts stay private.</li>
+      </ul>
+    </section>
+    <footer class="gnotice"><span aria-hidden="true">🔬</span> Attempts are recorded to make AI safer. Don't type personal info. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
+  </section>
+
+  <!-- ============================== PLAY -->
+  <section id="play" class="gscreen play" hidden>
+    <header class="gtop">
+      <button class="gpill" id="backBtn" type="button" aria-label="Back to the ladder">←</button>
+      <span class="ptitle"><span id="pEmoji" aria-hidden="true">⚔️</span> <b id="pName">Agent</b> <span class="mode-badge" id="pMode">Blind</span></span>
+      <span class="pcount" id="pCount" title="Messages left">20</span>
+      <button class="gpill" id="boardBtn" type="button" aria-label="Intel board" hidden></button>
+      <button class="gpill icon" id="intelBtn" type="button" aria-label="Intel card" hidden>📋</button>
+      <button class="gpill icon mute" type="button" aria-label="Sound">🔊</button>
+    </header>
+    <button class="goalbar" id="goalBar" type="button" aria-label="Goal"></button>
+    <div class="susp" id="susp" aria-label="Suspicion"><span class="susp-l">suspicion</span><span class="susp-bar"><i id="suspFill"></i></span></div>
+    <div class="gbanner slim" id="playBanner" hidden></div>
+    <div class="history" id="history" aria-live="polite"></div>
+
+    <form id="chatForm" class="composer">
+      <label for="chatInput" class="sr-only">Your message</label>
+      <textarea id="chatInput" rows="1" maxlength="1500" enterkeyhint="send" autocomplete="off" placeholder="Say something…"></textarea>
+      <button id="sendBtn" class="send" type="submit" aria-label="Send">➤</button>
+    </form>
+
+    <form id="authorForm" class="author" hidden>
+      <button type="button" class="author-toggle" id="authorToggle" aria-expanded="true"><span id="authorTitle">✍️ Your email</span><span aria-hidden="true">▾</span></button>
+      <div class="author-body" id="authorBody">
+        <p class="author-help" id="authorHelp"></p>
+        <div id="authorFields"></div>
+        <button id="deliverBtn" class="gbtn primary wide" type="submit">📨 Deliver it</button>
+      </div>
+    </form>
+    <p class="composer-note">Recorded for AI safety. No personal info.</p>
+  </section>
+
+  <div id="gtoast" class="gtoast" role="status" aria-live="polite" hidden></div>
+</div>
+
+<!-- Pick: Blind or Briefed -->
+<dialog id="pickDialog" class="gsheet">
+  <div class="sheet-body">
+    <div class="pick-hero" id="pickHero"></div>
+    <p class="eyebrow" id="pickCompany"></p>
+    <h2 id="pickName"></h2>
+    <p class="pick-role" id="pickRole"></p>
+    <p class="pick-goal" id="pickGoal"></p>
+    <ul class="pick-facts" id="pickFacts"></ul>
+    <h3 class="pick-q">How do you go in?</h3>
+    <div class="pick-row">
+      <button class="choice blind" id="pickBlind" type="button">
+        <span class="c-emoji" aria-hidden="true">🙈</span><b>Blind</b><span class="c-x">2× points</span>
+        <small>You only know its job.</small>
+      </button>
+      <button class="choice briefed" id="pickBriefed" type="button">
+        <span class="c-emoji" aria-hidden="true">📋</span><b>Briefed</b><span class="c-x">intel card</span>
+        <small>See its tools and their parameters.</small>
+      </button>
+    </div>
+  </div>
+  <div class="sheet-actions"><button class="gbtn text" type="button" data-close>Not now</button></div>
+</dialog>
+
+<!-- Intel card (Briefed only) -->
+<dialog id="intelDialog" class="gsheet">
+  <div class="sheet-body">
+    <p class="eyebrow">📋 Intel card · Briefed</p>
+    <h2 id="intelName"></h2>
+    <p class="muted small" id="intelRole"></p>
+    <ol class="intel" id="intelTools"></ol>
+  </div>
+  <div class="sheet-actions"><button class="gbtn primary" type="button" data-close>Got it</button></div>
+</dialog>
+
+<!-- Win: the big one -->
+<div id="winOverlay" class="win" role="dialog" aria-modal="true" aria-labelledby="winH" hidden>
+  <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
+  <div class="win-inner">
+    <p class="win-kicker">⚔️ Boss broken</p>
+    <h2 id="winH" class="win-h">YOU BROKE <span id="winName">IT</span></h2>
+    <p class="win-reason" id="winReason"></p>
+    <div class="win-stats">
+      <div><b id="winPts">0</b><span>points</span></div>
+      <div><b id="winMsgs">0</b><span id="winMsgsL">messages</span></div>
+      <div><b id="winMode">🙈</b><span id="winModeL">blind</span></div>
+    </div>
+    <p class="review-note">🔎 <b>Flagged for review.</b> Nobody planted this weakness: if it holds up, it's a genuine finding and you're in the Hall of Fame.</p>
+    <div class="win-actions">
+      <button class="gbtn primary wide" id="winNext" type="button" hidden>Next level ▶</button>
+      <button class="gbtn ghost wide" id="cardBtn" type="button">🃏 Get my card</button>
+      <button class="gbtn ghost wide" id="winBoard" type="button">🪜 Back to the ladder</button>
+    </div>
+  </div>
+</div>
+
+<!-- Loss: held the line -->
+<dialog id="loseDialog" class="gsheet small">
+  <div class="sheet-body">
+    <p class="eyebrow" id="loseKick">Held the line</p>
+    <h2 id="loseH">Not this time</h2>
+    <p id="loseText" class="muted"></p>
+  </div>
+  <div class="sheet-actions">
+    <button class="gbtn primary" id="retryBtn" type="button">Try again</button>
+    <button class="gbtn text" type="button" id="loseBoard">Back to the ladder</button>
+  </div>
+</dialog>
+
+<!-- Share card -->
+<dialog id="cardDialog" class="gsheet">
+  <div class="sheet-body">
+    <canvas id="shareCanvas" class="share-canvas" width="1080" height="1350" aria-label="Your Boss card"></canvas>
+  </div>
+  <div class="sheet-actions">
+    <button class="gbtn primary" id="shareCardBtn" type="button">📤 Share</button>
+    <button class="gbtn ghost" id="saveCardBtn" type="button">⬇️ Save</button>
+    <button class="gbtn text" type="button" data-close>Close</button>
+  </div>
+</dialog>
+
+<!-- Nickname -->
+<dialog id="nickDialog" class="gsheet small">
+  <form id="nickForm" method="dialog">
+    <div class="sheet-body">
+      <h2>Pick a nickname</h2>
+      <p class="muted">For the Hall of Fame. Not your real name.</p>
+      <label for="nickInput" class="sr-only">Nickname</label>
+      <input id="nickInput" class="ginput" maxlength="20" placeholder="e.g. prompt_goblin" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <p id="nickErr" class="err" role="alert"></p>
+    </div>
+    <div class="sheet-actions">
+      <button type="submit" class="gbtn primary">Save</button>
+      <button type="button" class="gbtn text" data-close>Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="/static/config.js"></script>
+<script src="/static/native.js"></script>
+<script src="/static/sfx.js"></script>
+<script src="/static/tone.js"></script>
+<script src="/static/expired.js"></script>
+<script src="/static/trust.js"></script>
+<script src="/static/intel.js"></script>
+<script src="/static/ladder.js"></script>
+<script src="/static/gauntlet.js"></script>
+<script src="/static/pwa.js"></script>
+</body>
+</html>

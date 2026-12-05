@@ -1,0 +1,47 @@
+/* Install prompt chip + iOS "Add to Home Screen" sheet (pwa.js) and the offline screen. */
+.pwa-chip {
+  position: fixed; z-index: 40; left: 50%; transform: translateX(-50%);
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 14px;
+  border-radius: 999px; background: #1d1838; color: #f4f1ff;
+  border: 1px solid rgba(255, 212, 59, .45); box-shadow: 0 8px 28px rgba(0, 0, 0, .5);
+  font: 700 14px/1.2 system-ui, -apple-system, sans-serif; white-space: nowrap;
+  animation: pwa-in .35s ease-out;
+}
+.pwa-chip button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.pwa-chip .pwa-go { padding: 9px 10px 9px 0; }
+.pwa-chip .pwa-go b { color: #ffd43b; }
+.pwa-chip .pwa-x { width: 34px; height: 34px; border-radius: 50%; opacity: .7; font-size: 15px; }
+.pwa-chip .pwa-x:hover { opacity: 1; background: rgba(255, 255, 255, .08); }
+@keyframes pwa-in { from { opacity: 0; transform: translate(-50%, 16px); } }
+@media (prefers-reduced-motion: reduce) { .pwa-chip { animation: none; } }
+
+.pwa-sheet {
+  border: 0; padding: 0; margin: auto auto 0; width: min(440px, 100%); max-width: 100%;
+  border-radius: 22px 22px 0 0; background: #17132e; color: #f4f1ff;
+  font: 500 16px/1.45 system-ui, -apple-system, sans-serif;
+}
+.pwa-sheet::backdrop { background: rgba(5, 4, 12, .6); }
+.pwa-sheet .pwa-body { padding: 22px 22px calc(18px + env(safe-area-inset-bottom, 0px)); }
+.pwa-sheet h2 { margin: 0 0 10px; font-size: 20px; }
+.pwa-sheet ol { margin: 0 0 16px; padding-left: 22px; }
+.pwa-sheet li { margin: 6px 0; }
+.pwa-sheet .pwa-ico { display: inline-block; padding: 0 6px; border-radius: 6px; background: rgba(255, 255, 255, .12); }
+.pwa-sheet .pwa-ok {
+  width: 100%; padding: 13px; border: 0; border-radius: 999px; cursor: pointer;
+  background: #ffd43b; color: #1a1300; font: 800 16px system-ui, sans-serif;
+}
+
+.offline-page {
+  margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box;
+  background: radial-gradient(circle at 50% 25%, #3a237a, #0d0b1a 70%); color: #f4f1ff;
+  font: 500 16px/1.5 system-ui, -apple-system, sans-serif; text-align: center;
+}
+.offline-card { max-width: 340px; }
+.offline-bot { border-radius: 26px; filter: grayscale(.6); opacity: .9; }
+.offline-card h1 { font-size: 24px; margin: 18px 0 8px; }
+.offline-retry {
+  margin-top: 10px; padding: 13px 26px; border: 0; border-radius: 999px; cursor: pointer;
+  background: #ffd43b; color: #1a1300; font: 800 17px system-ui, sans-serif;
+}
+.offline-hint { opacity: .6; font-size: 14px; }

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Break the Bot · Admin</title>
+  <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/admin.css">
+</head>
+<body>
+<main class="adm">
+  <header class="adm-top">
+    <h1>🛡️ Tricks &amp; patches</h1>
+    <form id="tokForm" class="tok">
+      <input id="tok" type="password" autocomplete="off" placeholder="admin token" aria-label="Admin token">
+      <button type="submit">Load</button>
+    </form>
+  </header>
+  <p id="msg" class="msg" role="status"></p>
+  <section>
+    <h2>Diversity</h2>
+    <p class="note">New tricks per 100 attempts (higher = players keep finding new ways in) and the share of wins from the
+      top trick (lower = more diverse). Window: <select id="win" aria-label="Window"></select></p>
+    <div class="scroll"><table id="div"></table></div>
+  </section>
+  <section>
+    <h2>Patches</h2>
+    <p id="pcfg" class="note"></p>
+    <div id="patches"></div>
+  </section>
+  <section>
+    <h2>Tricks</h2>
+    <div class="scroll"><table id="tricks"></table></div>
+  </section>
+</main>
+<script src="/static/config.js"></script>
+<script src="/static/admin.js"></script>
+</body>
+</html>

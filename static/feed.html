@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Break the Bot</title>
+  <meta name="description" content="60-second bots. One rule each. Trick them.">
+  <meta name="theme-color" content="#0d0b1a">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/static/feed.css">
+  <link rel="stylesheet" href="/static/ambience.css">
+  <link rel="stylesheet" href="/static/keyart.css">
+  <link rel="stylesheet" href="/static/magnets.css">
+  <link rel="stylesheet" href="/static/trust.css">
+  <link rel="stylesheet" href="/static/expired.css">
+  <link rel="stylesheet" href="/static/hints.css">
+  <link rel="stylesheet" href="/static/intel.css">
+  <link rel="stylesheet" href="/static/pwa.css">
+  <link rel="stylesheet" href="/static/board.css">
+  <link rel="stylesheet" href="/static/ladder.css">
+</head>
+<body class="feed-page">
+<div id="fapp" class="fapp">
+  <header class="ftop">
+    <a class="fpill icon" href="/#/ladder" aria-label="Back to the ladder">←</a>
+    <span id="streak" class="fstreak" title="Win streak" aria-label="Win streak">🔥 0</span>
+    <div class="ftop-r">
+      <button id="zooBtn" class="fpill" type="button" aria-label="Bot Zoo: bots you broke">🤖 <span id="zooCount">0</span></button>
+      <button class="fpill" type="button" data-tone-toggle>💀 meme</button>
+      <button id="muteBtn" class="fpill icon" type="button" aria-label="Sound">🔊</button>
+      <button class="fpill icon" type="button" data-settings aria-label="Settings">⚙️</button>
+    </div>
+  </header>
+
+  <div id="banner" class="fbanner" hidden></div>
+  <main id="feed" class="feed" aria-label="Bots"></main>
+
+  <!-- in-play HUD + composer live inside the active card (built in feed.js) -->
+
+  <section id="zoo" class="zoo" aria-labelledby="zooTitle" hidden>
+    <header class="zoo-top">
+      <h2 id="zooTitle">🦁 Bot Zoo</h2>
+      <button id="zooClose" class="fpill" type="button" aria-label="Close Bot Zoo">✕</button>
+    </header>
+    <p id="zooSub" class="zoo-sub"></p>
+    <ol id="zooGrid" class="zoo-grid"></ol>
+  </section>
+
+  <div id="ftoast" class="ftoast" role="status" aria-live="polite" hidden></div>
+</div>
+
+<script src="/static/config.js"></script>
+<script src="/static/native.js"></script>
+<script src="/static/sfx.js"></script>
+<script src="/static/tone.js"></script>
+<script src="/static/expired.js"></script>
+<script src="/static/trust.js"></script>
+<script src="/static/robo.js"></script>
+<script src="/static/art/scenes.js"></script>
+<script src="/static/ambience.js"></script>
+<script src="/static/art/keyart/manifest.js"></script>
+<script src="/static/keyart.js"></script>
+<script src="/static/clip.js"></script>
+<script src="/static/magnets.js"></script>
+<script src="/static/hints.js"></script>
+<script src="/static/intel.js"></script>
+<script src="/static/board.js"></script>
+<script src="/static/ladder.js"></script>
+<script src="/static/feed.js"></script>
+<script src="/static/pwa.js"></script>
+</body>
+</html>

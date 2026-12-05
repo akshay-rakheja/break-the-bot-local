@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Break the Bot</string>
+    <string name="title_activity_main">Break the Bot</string>
+    <string name="package_name">game.breakthebot.app</string>
+    <string name="custom_url_scheme">game.breakthebot.app</string>
+</resources>

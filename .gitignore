@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
+*.db
+art/build/
+art/keyart/raw/_*
+art/keyart/raw/*.log
+art/keyart/raw/*.tmp

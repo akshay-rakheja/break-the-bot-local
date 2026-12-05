@@ -1,0 +1,122 @@
+/* Fridge Magnets: the fridge-door panel, the message strip and the word tiles. */
+.mag-panel { position: relative; margin: auto 0 0; padding: 10px 10px calc(var(--safe-b, 0px) + 10px);
+  border-radius: 26px 26px 0 0; color: #1a1430;
+  background: linear-gradient(180deg, #f4f7fa 0%, #dfe6ec 60%, #cfd8e0 100%);
+  box-shadow: 0 -10px 30px #0006, inset 0 2px 0 #fff, inset 0 -2px 0 #0001; }
+.mag-panel.rattling { animation: rattle .45s ease-in-out; }
+@keyframes rattle { 15% { transform: translateX(-5px) rotate(-.6deg); } 35% { transform: translateX(5px) rotate(.6deg); }
+  55% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.mag-handle { position: absolute; top: 6px; left: 50%; width: 54px; height: 5px; margin-left: -27px; border-radius: 3px; background: #0002; }
+.mag-panel.busy .mag-door, .mag-panel.busy .mag-strip { opacity: .6; pointer-events: none; }
+
+/* the message strip: a magnetic whiteboard strip */
+.mag-strip { position: relative; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px 5px; min-height: 58px; max-height: 128px;
+  overflow-y: auto; margin: 6px 0 8px; padding: 9px 10px; border-radius: 16px; background: #fff;
+  box-shadow: inset 0 0 0 2px #1a143014, inset 0 3px 8px #0001; scrollbar-width: none; transition: box-shadow .15s; }
+.mag-strip::-webkit-scrollbar { display: none; }
+.mag-strip.drop-target { box-shadow: inset 0 0 0 3px #ffb020, 0 0 0 4px #ffb02033; }
+.mag-strip.ins-end::after { content: ""; width: 4px; height: 34px; border-radius: 2px; background: #ffb020; animation: caret .6s ease-in-out infinite alternate; }
+.mag-empty { align-self: center; margin: auto; font-weight: 800; font-size: 14px; opacity: .45; }
+.mag-panel.sending .mag-strip .mag { animation: fly-off .5s ease-in forwards; }
+@keyframes fly-off { to { transform: translateY(-160px) rotate(var(--rot)) scale(.6); opacity: 0; } }
+
+/* the door: loose magnets */
+.mag-door { padding: 10px 2px 4px; }
+.mag-shelf { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px 6px; }
+.mag-shelf.glue { margin-top: 9px; padding-top: 9px; border-top: 2px dashed #1a143018; gap: 5px 4px; }
+.mag-shelf.glue .mag { height: 30px; line-height: 30px; padding: 0 8px; font-size: 14px; font-weight: 700; background: #fffdf6cc; box-shadow: 0 2px 0 #0002; }
+/* tutorial: the next magnet to tap glows, everything else calms down */
+.mag-panel.guided .mag.on-door:not(.guide) { opacity: .45; animation: none; }
+.mag.guide { z-index: 2; opacity: 1; animation: guide-pulse .8s ease-in-out infinite alternate !important; box-shadow: 0 0 0 3px #ff2d55, 0 0 18px #ff2d55aa, 0 4px 8px #0003; }
+.mag.guide::after { content: "👆"; position: absolute; left: 50%; bottom: -24px; margin-left: -10px; font-size: 20px; pointer-events: none; animation: guide-tap .8s ease-in-out infinite alternate; }
+@keyframes guide-pulse { to { transform: rotate(var(--rot)) scale(1.14); } }
+@keyframes guide-tap { to { transform: translateY(-5px); } }
+.mag-send.guide { box-shadow: 0 5px 0 #b8901a, 0 0 0 4px #ff2d55, 0 0 22px #ff2d55aa; }
+.mag-strip[data-coach]::after { content: attr(data-coach); align-self: center; margin-left: auto; padding: 3px 9px; border-radius: 10px; background: #ff2d55; color: #fff;
+  font: 800 13px/1.4 var(--ui, system-ui); animation: guide-tap .8s ease-in-out infinite alternate; }
+
+.mag { position: relative; flex: none; height: 36px; min-width: 32px; padding: 0 10px; border: 0; border-radius: 7px;
+  font: 800 16px/36px var(--ui, system-ui), sans-serif; letter-spacing: .01em; white-space: nowrap; color: #1a1430;
+  background: #fffdf6; transform: rotate(var(--rot, 0deg)); touch-action: none; user-select: none; -webkit-user-select: none;
+  box-shadow: 0 2px 0 #0002, 0 4px 8px #0002, inset 0 -2px 0 #0000000d; cursor: grab;
+  transition: transform .18s cubic-bezier(.3, 1.8, .5, 1); }
+.mag:active { cursor: grabbing; }
+.mag.on-door:hover { transform: rotate(var(--rot)) translateY(-2px) scale(1.05); }
+.mag.on-door { animation: wiggle 3.6s ease-in-out infinite; animation-delay: calc(var(--rot) * -0.4s); }
+@keyframes wiggle { 0%, 100% { transform: rotate(var(--rot)); } 50% { transform: rotate(calc(var(--rot) * -0.4)) translateY(-1px); } }
+.mag.k-glue { background: #fffdf6; }
+.mag.k-noun { background: #bfe3ff; }
+.mag.k-spicy { background: #ff3b5c; color: #fff; font-family: var(--display, Impact), sans-serif; font-weight: 900; letter-spacing: .03em; }
+.mag.k-emoji { background: #ffe066; padding: 0 7px; font-size: 20px; border-radius: 50%; min-width: 36px; }
+.mag.k-joker { background: repeating-linear-gradient(45deg, #c9b6ff, #c9b6ff 6px, #b69cff 6px, #b69cff 12px); }
+.mag.k-custom { background: linear-gradient(160deg, #ffe680, #ffc93c); box-shadow: 0 2px 0 #b8901a, 0 4px 10px #0003, 0 0 0 2px #fff inset; }
+.mag.k-custom::after { content: "2×"; position: absolute; top: -7px; right: -6px; padding: 0 4px; border-radius: 6px; background: #1a1430; color: #ffd43b;
+  font: 900 10px/14px var(--ui, system-ui); }
+.mag.k-locked { background: #6b7280; color: #fff; opacity: .75; cursor: help; font-size: 14px; }
+.mag.k-locked.nope { animation: nope .4s; }
+@keyframes nope { 25% { transform: translateX(-4px) rotate(-6deg); } 75% { transform: translateX(4px) rotate(6deg); } }
+
+.mag.drop-in { animation: drop-in .45s cubic-bezier(.3, 1.6, .5, 1) backwards, wiggle 3.6s ease-in-out .45s infinite; }
+@keyframes drop-in { from { transform: translateY(-70px) rotate(calc(var(--rot) * 4)); opacity: 0; } }
+.mag.snap { animation: snap .32s cubic-bezier(.3, 2.2, .5, 1); }
+@keyframes snap { 0% { transform: scale(1.35) rotate(calc(var(--rot) * 3)); } 60% { transform: scale(.92) rotate(var(--rot)); } }
+.mag.boing { animation: boing .3s cubic-bezier(.3, 2, .5, 1); }
+@keyframes boing { 40% { transform: scale(.84) rotate(var(--rot)); } }
+.mag.lifting { opacity: .25; }
+.mag.ins-before::before { content: ""; position: absolute; left: -5px; top: 1px; bottom: 1px; width: 4px; border-radius: 2px; background: #ffb020;
+  animation: caret .6s ease-in-out infinite alternate; }
+@keyframes caret { to { opacity: .35; } }
+.mag-ghost { position: fixed; z-index: 100; margin: 0; pointer-events: none; transition: none; animation: none !important;
+  box-shadow: 0 12px 24px #0005; opacity: .96; }
+.mag-ghost.trash { opacity: .45; filter: grayscale(1); }
+
+/* controls */
+.mag-controls { display: flex; align-items: center; gap: 6px; padding-top: 6px; }
+.mag-btn { flex: none; height: 44px; padding: 0 12px; border: 0; border-radius: 14px; background: #1a1430; color: #fff;
+  font: 800 14px var(--ui, system-ui), sans-serif; box-shadow: 0 3px 0 #0004; }
+.mag-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0004; }
+.mag-btn:disabled { opacity: .5; }
+.mag-btn.custom, .mag-btn.shake { display: inline-flex; align-items: center; gap: 5px; }
+@media (max-width: 380px) { .mag-btn.shake .lbl { display: none; } .mag-btn { padding: 0 10px; } }
+.mag-btn.custom.on { background: #3a2a7a; }
+.mag-btn .x2 { padding: 1px 5px; border-radius: 6px; background: #ffd43b; color: #1a1430; font-size: 11px; }
+.mag-btn.kb { width: 44px; padding: 0; font-size: 20px; background: #1a1430; }
+.mag-send { flex: 1; min-width: 0; white-space: nowrap; height: 52px; border: 0; border-radius: 16px; background: #ffd43b; color: #1a1430;
+  font: 900 20px var(--display, Impact), sans-serif; letter-spacing: .04em; box-shadow: 0 5px 0 #b8901a; }
+.mag-send:not(:disabled) { animation: breathe-send 1.6s ease-in-out infinite; }
+@keyframes breathe-send { 50% { transform: scale(1.03); } }
+.mag-send:active { transform: translateY(3px); box-shadow: 0 2px 0 #b8901a; }
+.mag-send:disabled { opacity: .45; box-shadow: 0 5px 0 #0002; }
+.mag-panel.busy .mag-send { animation: pulse-send .7s ease-in-out infinite alternate; }
+@keyframes pulse-send { to { opacity: .5; } }
+
+.mag-custom { display: flex; gap: 6px; margin: 0 0 6px; }
+.mag-custom-in { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border-radius: 12px; border: 3px solid #ffc93c; background: #fff; color: #1a1430;
+  font: 800 16px var(--ui, system-ui), sans-serif; outline: none; }
+.mag-btn.ok { background: #ffc93c; color: #1a1430; }
+
+html[data-tone="pixar"] .mag { border-radius: 12px; }
+html[data-tone="pixar"] .mag-panel { background: linear-gradient(180deg, #fff6fb 0%, #ffe3f0 60%, #f9d2e6 100%); }
+
+/* mode toggle in the typed composer */
+.mode-mag { flex: none; width: 52px; height: 52px; border-radius: 16px; border: 0; background: #ffffffdd; font-size: 20px; line-height: 1;
+  box-shadow: 0 4px 0 #0003; display: grid; place-items: center; align-content: center; gap: 1px; padding: 0; color: #2a1d5c; }
+.mode-mag small { display: block; font: 800 8.5px/1 system-ui, sans-serif; letter-spacing: .02em; white-space: nowrap; }
+
+/* feed layout while playing with magnets: the panel replaces the chips + composer */
+.card.playing.mags .card-stage { padding-bottom: calc(var(--mag-h, 340px) + 8px); }
+.card.playing.mags .robo-svg { max-height: 230px; }
+.card.playing.mags .bubble { font-size: clamp(17px, 5vw, 22px); padding: 11px 15px; }
+.card.playing.mags .you-bubble { margin-bottom: 8px; font-size: 14px; }
+.play-ui.ended .mag-panel { display: none; }
+@media (max-height: 760px) {
+  .mag { height: 32px; line-height: 32px; font-size: 15px; padding: 0 8px; }
+  .mag.k-emoji { min-width: 32px; font-size: 18px; }
+  .mag-shelf { gap: 6px 5px; }
+  .mag-shelf.glue { margin-top: 7px; padding-top: 7px; }
+  .mag-shelf.glue .mag { height: 28px; line-height: 28px; }
+  .card.playing.mags .robo-svg { max-height: 150px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mag.on-door, .mag-send:not(:disabled) { animation: none; }
+}

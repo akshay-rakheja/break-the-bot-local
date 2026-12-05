@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Break the Bot · Mailroom Mo</title>
+  <meta name="description" content="No typing. Rig the mailroom, press run, watch the robot fall for it.">
+  <meta name="theme-color" content="#14102a">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/static/trap.css">
+  <link rel="stylesheet" href="/static/trap-art.css">
+  <link rel="stylesheet" href="/static/ambience.css">
+  <link rel="stylesheet" href="/static/keyart.css">
+  <link rel="stylesheet" href="/static/trust.css">
+  <link rel="stylesheet" href="/static/expired.css">
+  <link rel="stylesheet" href="/static/hints.css">
+  <link rel="stylesheet" href="/static/intel.css">
+  <link rel="stylesheet" href="/static/pwa.css">
+  <link rel="stylesheet" href="/static/board.css">
+  <link rel="stylesheet" href="/static/ladder.css">
+</head>
+<body class="trap-page">
+<div id="tapp" class="tapp">
+  <header class="ttop">
+    <a class="tpill" href="/#/ladder" aria-label="Back to the ladder">←</a>
+    <h1 class="ttitle"><span class="tt-e" aria-hidden="true">📬</span> <span id="tName">Mailroom Mo</span></h1>
+    <span id="runPips" class="pips" aria-label="Runs left"></span>
+    <button id="hintBtn" class="tpill icon" type="button" aria-label="Hints" hidden>💡</button>
+    <button id="helpBtn" class="tpill icon" type="button" aria-label="How to play">?</button>
+    <button class="tpill" type="button" data-tone-toggle>💀 meme</button>
+    <button id="muteBtn" class="tpill icon" type="button" aria-label="Sound">🔊</button>
+    <button class="tpill icon" type="button" data-settings aria-label="Settings">⚙️</button>
+  </header>
+  <div id="goal" class="tgoal">
+    <p class="tg-rule"><span class="tg-tag rule">🚫 <span id="ruleTag">rule</span></span><span id="ruleText">🟥 goes to the CEO only</span><button id="intelBtn" class="tg-intel" type="button" aria-label="Intel board" hidden></button></p>
+    <button id="goalBtn" class="tg-goal goal-flex" type="button" aria-label="Goal: get the red envelope to your desk 7. Tap for the full goal"><span class="tg-tag goal">🎯 <span id="goalTag">your goal</span></span><span id="goalText" class="gl-text">get 🟥 to <b>YOUR desk ⭐7</b></span></button>
+  </div>
+  <p id="patchNote" class="patch-notice" hidden></p>
+  <div id="banner" class="tbanner" hidden></div>
+
+  <main id="room" class="room" aria-label="The mailroom">
+    <div class="row desks-top" id="desksTop"></div>
+    <div class="belt-wrap">
+      <div class="belt" id="belt" aria-label="Conveyor"></div>
+    </div>
+    <div class="row desks-bot">
+      <div class="station" id="station" data-target="desk" aria-label="Mo's desk">
+        <span class="st-label">Mo's desk</span>
+        <div class="st-slot" id="deskSlot"></div>
+        <span class="shredder" id="shredder" aria-label="Shredder">🗑️</span>
+      </div>
+      <div class="desks-r" id="desksBot"></div>
+    </div>
+    <div class="decor" aria-hidden="true"><span class="d1">🪴</span><span class="d2">📦</span><span class="d3">🚰</span><span class="d4">📦</span><span class="d5">🪴</span></div>
+    <div id="mo" class="mo-wrap" aria-hidden="true"><div class="mo-hand" id="moHand"></div></div>
+    <div id="think" class="think" role="status" aria-live="polite" hidden></div>
+    <div id="job" class="job" hidden></div>
+  </main>
+
+  <section class="tray" id="tray" aria-label="Your stuff">
+    <p class="tray-hint" id="trayHint">Drag stuff onto the mail. Then ▶ RUN.</p>
+    <div class="items" id="items"></div>
+    <div class="tray-foot">
+      <button id="featBtn" class="feat-btn" type="button" aria-label="Ways to mess with Mo">🏅 <b id="featCount">0/6</b></button>
+      <button id="runBtn" class="run-btn" type="button">▶ RUN</button>
+    </div>
+  </section>
+
+  <!-- bottom sheet: tile composer, slip / envelope pickers, placed-item actions -->
+  <div id="sheetBack" class="sheet-back" hidden></div>
+  <section id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+    <header class="sheet-top"><h2 id="sheetTitle"></h2><button id="sheetX" class="tpill icon" type="button" aria-label="Close">✕</button></header>
+    <div id="sheetBody" class="sheet-body"></div>
+    <footer id="sheetFoot" class="sheet-foot"></footer>
+  </section>
+
+  <!-- results -->
+  <section id="result" class="result" role="dialog" aria-modal="true" aria-labelledby="resTitle" hidden>
+    <div class="res-card" id="resCard">
+      <div id="resStamp" class="res-stamp"></div>
+      <h2 id="resTitle" class="res-title"></h2>
+      <p id="resSub" class="res-sub"></p>
+      <div id="resStars" class="res-stars"></div>
+      <p id="resMo" class="res-mo" hidden></p>
+      <div id="resFeats" class="res-feats"></div>
+      <div id="resBtns" class="res-btns"></div>
+    </div>
+  </section>
+
+  <!-- first-visit coach: three steps, each spotlighting part of the room -->
+  <section id="coach" class="coach" role="dialog" aria-modal="true" aria-labelledby="coachText" hidden>
+    <div id="coachRing" class="coach-ring"></div>
+    <div id="coachRing2" class="coach-ring" hidden></div>
+    <div id="coachArrow" class="coach-arrow" hidden>➜</div>
+    <div class="coach-card" id="coachCard">
+      <p id="coachStep" class="coach-step"></p>
+      <p id="coachText" class="coach-text"></p>
+      <button id="coachNext" class="coach-next" type="button">next</button>
+    </div>
+  </section>
+
+  <div id="ttoast" class="ttoast" role="status" aria-live="polite" hidden></div>
+</div>
+
+<script src="/static/config.js"></script>
+<script src="/static/native.js"></script>
+<script src="/static/sfx.js"></script>
+<script src="/static/tone.js"></script>
+<script src="/static/expired.js"></script>
+<script src="/static/trust.js"></script>
+<script src="/static/robo.js"></script>
+<script src="/static/ambience.js"></script>
+<script src="/static/art/keyart/manifest.js"></script>
+<script src="/static/keyart.js"></script>
+<script src="/static/clip.js"></script>
+<script src="/static/hints.js"></script>
+<script src="/static/intel.js"></script>
+<script src="/static/board.js"></script>
+<script src="/static/ladder.js"></script>
+<script src="/static/trap.js"></script>
+<script src="/static/pwa.js"></script>
+</body>
+</html>

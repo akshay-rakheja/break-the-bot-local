@@ -1,0 +1,37 @@
+{
+  "name": "break-the-bot-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Capacitor shell that ships the Break the Bot web game (../static) as an iOS and Android app.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-www.mjs",
+    "sync": "node scripts/build-www.mjs && cap sync",
+    "assets": "capacitor-assets generate --ios --android --iconBackgroundColor '#0d0b1a' --iconBackgroundColorDark '#0d0b1a' --splashBackgroundColor '#0d0b1a' --splashBackgroundColorDark '#0d0b1a'",
+    "ios": "node scripts/build-www.mjs && cap sync ios && cap open ios",
+    "android": "node scripts/build-www.mjs && cap sync android && cap open android",
+    "serve:www": "node scripts/serve-www.mjs",
+    "bump": "node scripts/bump-version.mjs",
+    "doctor": "cap doctor"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/haptics": "8.0.2",
+    "@capacitor/ios": "8.6.3",
+    "@capacitor/keyboard": "8.0.6",
+    "@capacitor/share": "8.0.3",
+    "@capacitor/splash-screen": "8.0.2",
+    "@capacitor/status-bar": "8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "8.6.3",
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

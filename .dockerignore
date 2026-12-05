@@ -1,0 +1,26 @@
+# Only app/, static/, pyproject.toml, uv.lock and deploy/ are needed in the image.
+# Secrets: never send these to the build context.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Local state and tooling
+.git
+.github
+.venv
+data
+*.db
+*.db-*
+__pycache__
+*.pyc
+.pytest_cache
+.DS_Store
+# Not needed at runtime
+tests
+docs
+art
+README.md
+fly.toml
+Dockerfile
+.dockerignore

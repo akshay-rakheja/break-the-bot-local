@@ -1,0 +1,2040 @@
+{
+ "bouncer": {
+  "fx": {
+   "alarmed": [
+    "talk"
+   ],
+   "neutral": [
+    "blink",
+    "talk"
+   ],
+   "pleased": [
+    "talk"
+   ],
+   "suspicious": [
+    "talk"
+   ],
+   "thinking": [
+    "talk"
+   ]
+  },
+  "poses": {
+   "idle1": [
+    0.2356,
+    0.2395,
+    0.0869,
+    0.2391
+   ],
+   "idle2": [
+    0.2073,
+    0.2395,
+    0.0708,
+    0.2391
+   ]
+  },
+  "qa": {
+   "alarmed.talk": {
+    "area": 0.0411,
+    "match": 0.845,
+    "scale": 1.005,
+    "shift": [
+     2,
+     1
+    ]
+   },
+   "blink": {
+    "area": 0.0334,
+    "match": 0.87,
+    "scale": 1.0,
+    "shift": [
+     0,
+     1
+    ]
+   },
+   "idle1": {
+    "match": 0.77,
+    "scale": 1.0,
+    "shift": [
+     0,
+     1
+    ]
+   },
+   "idle2": {
+    "match": 0.607,
+    "scale": 1.0,
+    "shift": [
+     0,
+     1
+    ]
+   },
+   "pleased.talk": {
+    "area": 0.0142,
+    "match": 0.883,
+    "scale": 1.0,
+    "shift": [
+     0,
+     1
+    ]
+   },
+   "suspicious.talk": {
+    "area": 0.0114,
+    "match": 0.911,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "talk": {
+    "area": 0.0155,
+    "match": 0.885,
+    "scale": 1.0,
+    "shift": [
+     0,
+     1
+    ]
+   },
+   "thinking.talk": {
+    "area": 0.011,
+    "match": 0.892,
+    "scale": 1.005,
+    "shift": [
+     0,
+     1
+    ]
+   }
+  }
+ },
+ "castle": {
+  "fx": {
+   "alarmed": [
+    "talk"
+   ],
+   "neutral": [
+    "blink",
+    "talk"
+   ],
+   "pleased": [
+    "talk"
+   ],
+   "suspicious": [
+    "talk"
+   ],
+   "thinking": [
+    "talk"
+   ]
+  },
+  "poses": {
+   "idle1": [
+    0.1635,
+    0.225,
+    0.0777,
+    0.2253
+   ],
+   "idle2": [
+    0.1518,
+    0.2254,
+    0.0777,
+    0.2258
+   ]
+  },
+  "qa": {
+   "alarmed.talk": {
+    "area": 0.0361,
+    "match": 0.807,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "blink": {
+    "area": 0.0204,
+    "match": 0.787,
+    "scale": 0.995,
+    "shift": [
+     -1,
+     -1
+    ]
+   },
+   "idle1": {
+    "match": 0.669,
+    "scale": 0.995,
+    "shift": [
+     -1,
+     -1
+    ]
+   },
+   "idle2": {
+    "match": 0.588,
+    "scale": 0.995,
+    "shift": [
+     -1,
+     -1
+    ]
+   },
+   "pleased.talk": {
+    "area": 0.0117,
+    "match": 0.836,
+    "scale": 1.0,
+    "shift": [
+     1,
+     1
+    ]
+   },
+   "suspicious.talk": {
+    "area": 0.0113,
+    "match": 0.833,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "talk": {
+    "area": 0.1028,
+    "match": 0.697,
+    "scale": 0.995,
+    "shift": [
+     -1,
+     -1
+    ]
+   },
+   "thinking.talk": {
+    "area": 0.0247,
+    "match": 0.82,
+    "scale": 0.995,
+    "shift": [
+     -1,
+     -1
+    ]
+   }
+  }
+ },
+ "cleo": {
+  "fx": {
+   "alarmed": [
+    "talk"
+   ],
+   "curious": [
+    "talk"
+   ],
+   "flustered": [
+    "talk"
+   ],
+   "friendly": [
+    "talk"
+   ],
+   "neutral": [
+    "blink",
+    "talk"
+   ],
+   "pleased": [
+    "talk"
+   ],
+   "suspicious": [
+    "talk"
+   ]
+  },
+  "poses": {
+   "idle1": [
+    0.1945,
+    0.2505,
+    0.098,
+    0.2495
+   ],
+   "idle2": [
+    0.1927,
+    0.25,
+    0.0999,
+    0.249
+   ]
+  },
+  "qa": {
+   "alarmed.talk": {
+    "area": 0.0108,
+    "match": 0.845,
+    "scale": 1.0,
+    "shift": [
+     2,
+     0
+    ]
+   },
+   "blink": {
+    "area": 0.027,
+    "match": 0.861,
+    "scale": 1.005,
+    "shift": [
+     1,
+     1
+    ]
+   },
+   "curious.talk": {
+    "area": 0.1183,
+    "match": 0.76,
+    "scale": 0.995,
+    "shift": [
+     1,
+     -3
+    ]
+   },
+   "flustered.talk": {
+    "area": 0.0644,
+    "match": 0.826,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "friendly.talk": {
+    "area": 0.0265,
+    "match": 0.83,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "idle1": {
+    "match": 0.565,
+    "scale": 1.01,
+    "shift": [
+     2,
+     4
+    ]
+   },
+   "idle2": {
+    "match": 0.862,
+    "scale": 1.005,
+    "shift": [
+     1,
+     1
+    ]
+   },
+   "pleased.talk": {
+    "area": 0.0634,
+    "match": 0.798,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "suspicious.talk": {
+    "area": 0.0472,
+    "match": 0.783,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "talk": {
+    "area": 0.0233,
+    "match": 0.842,
+    "scale": 1.005,
+    "shift": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "cone": {
+  "fx": {
+   "alarmed": [
+    "talk"
+   ],
+   "neutral": [
+    "blink",
+    "talk"
+   ],
+   "pleased": [
+    "talk"
+   ],
+   "suspicious": [
+    "talk"
+   ],
+   "thinking": [
+    "talk"
+   ]
+  },
+  "poses": {
+   "idle1": [
+    0.3038,
+    0.2637,
+    0.1512,
+    0.2634
+   ],
+   "idle2": [
+    0.2809,
+    0.2679,
+    0.1297,
+    0.2676
+   ]
+  },
+  "qa": {
+   "alarmed.talk": {
+    "area": 0.0132,
+    "match": 0.875,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "blink": {
+    "area": 0.0309,
+    "match": 0.89,
+    "scale": 1.0,
+    "shift": [
+     1,
+     1
+    ]
+   },
+   "idle1": {
+    "match": 0.776,
+    "scale": 1.0,
+    "shift": [
+     1,
+     1
+    ]
+   },
+   "idle2": {
+    "match": 0.792,
+    "scale": 1.0,
+    "shift": [
+     1,
+     1
+    ]
+   },
+   "pleased.talk": {
+    "area": 0.015,
+    "match": 0.876,
+    "scale": 1.005,
+    "shift": [
+     1,
+     1
+    ]
+   },
+   "suspicious.talk": {
+    "area": 0.0147,
+    "match": 0.891,
+    "scale": 1.005,
+    "shift": [
+     1,
+     1
+    ]
+   },
+   "talk": {
+    "area": 0.0503,
+    "match": 0.851,
+    "scale": 1.0,
+    "shift": [
+     1,
+     1
+    ]
+   },
+   "thinking.talk": {
+    "area": 0.0312,
+    "match": 0.881,
+    "scale": 1.005,
+    "shift": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "dex": {
+  "fx": {
+   "alarmed": [
+    "talk"
+   ],
+   "curious": [
+    "talk"
+   ],
+   "flustered": [
+    "talk"
+   ],
+   "friendly": [
+    "talk"
+   ],
+   "neutral": [
+    "blink",
+    "talk"
+   ],
+   "pleased": [
+    "talk"
+   ],
+   "suspicious": [
+    "talk"
+   ]
+  },
+  "poses": {
+   "idle1": [
+    0.4079,
+    0.4922,
+    0.1837,
+    0.4922
+   ],
+   "idle2": [
+    0.4079,
+    0.4942,
+    0.1837,
+    0.4941
+   ]
+  },
+  "qa": {
+   "alarmed.talk": {
+    "area": 0.003,
+    "match": 0.825,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "blink": {
+    "area": 0.0165,
+    "match": 0.852,
+    "scale": 1.0,
+    "shift": [
+     1,
+     -1
+    ]
+   },
+   "curious.talk": {
+    "area": 0.024,
+    "match": 0.828,
+    "scale": 1.0,
+    "shift": [
+     2,
+     0
+    ]
+   },
+   "flustered.talk": {
+    "area": 0.018,
+    "match": 0.82,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "friendly.talk": {
+    "area": 0.0383,
+    "match": 0.793,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "idle1": {
+    "match": 0.649,
+    "scale": 1.0,
+    "shift": [
+     0,
+     -1
+    ]
+   },
+   "idle2": {
+    "match": 0.693,
+    "scale": 1.0,
+    "shift": [
+     0,
+     -1
+    ]
+   },
+   "pleased.talk": {
+    "area": 0.0251,
+    "match": 0.794,
+    "scale": 0.995,
+    "shift": [
+     0,
+     -3
+    ]
+   },
+   "suspicious.talk": {
+    "area": 0.0248,
+    "match": 0.793,
+    "scale": 0.995,
+    "shift": [
+     -1,
+     -2
+    ]
+   },
+   "talk": {
+    "area": 0.0203,
+    "match": 0.841,
+    "scale": 1.0,
+    "shift": [
+     1,
+     -1
+    ]
+   }
+  }
+ },
+ "fridge": {
+  "fx": {
+   "alarmed": [
+    "talk"
+   ],
+   "neutral": [
+    "blink",
+    "talk"
+   ],
+   "pleased": [
+    "talk"
+   ],
+   "suspicious": [
+    "talk"
+   ],
+   "thinking": [
+    "talk"
+   ]
+  },
+  "poses": {
+   "idle1": [
+    0.3945,
+    0.4468,
+    0.1973,
+    0.4468
+   ],
+   "idle2": [
+    0.4023,
+    0.4461,
+    0.2059,
+    0.4455
+   ]
+  },
+  "qa": {
+   "alarmed.talk": {
+    "area": 0.0139,
+    "match": 0.871,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "blink": {
+    "area": 0.011,
+    "match": 0.894,
+    "scale": 1.0,
+    "shift": [
+     0,
+     -1
+    ]
+   },
+   "idle1": {
+    "match": 0.653,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "idle2": {
+    "match": 0.822,
+    "scale": 1.0,
+    "shift": [
+     0,
+     -1
+    ]
+   },
+   "pleased.talk": {
+    "area": 0.0105,
+    "match": 0.881,
+    "scale": 1.0,
+    "shift": [
+     -1,
+     1
+    ]
+   },
+   "suspicious.talk": {
+    "area": 0.0072,
+    "match": 0.892,
+    "scale": 1.0,
+    "shift": [
+     1,
+     1
+    ]
+   },
+   "talk": {
+    "area": 0.0192,
+    "match": 0.885,
+    "scale": 1.0,
+    "shift": [
+     0,
+     -1
+    ]
+   },
+   "thinking.talk": {
+    "area": 0.0117,
+    "match": 0.9,
+    "scale": 1.0,
+    "shift": [
+     1,
+     -1
+    ]
+   }
+  }
+ },
+ "gate": {
+  "fx": {
+   "alarmed": [
+    "talk"
+   ],
+   "neutral": [
+    "blink",
+    "talk"
+   ],
+   "pleased": [
+    "talk"
+   ],
+   "suspicious": [
+    "talk"
+   ],
+   "thinking": [
+    "talk"
+   ]
+  },
+  "poses": {
+   "idle1": [
+    0.2078,
+    0.1741,
+    0.1011,
+    0.1742
+   ],
+   "idle2": [
+    0.1965,
+    0.1746,
+    0.1017,
+    0.1746
+   ]
+  },
+  "qa": {
+   "alarmed.talk": {
+    "area": 0.0193,
+    "match": 0.881,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "blink": {
+    "area": 0.0243,
+    "match": 0.88,
+    "scale": 1.0,
+    "shift": [
+     0,
+     1
+    ]
+   },
+   "idle1": {
+    "match": 0.741,
+    "scale": 1.0,
+    "shift": [
+     0,
+     1
+    ]
+   },
+   "idle2": {
+    "match": 0.569,
+    "scale": 1.005,
+    "shift": [
+     1,
+     2
+    ]
+   },
+   "pleased.talk": {
+    "area": 0.0171,
+    "match": 0.864,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "suspicious.talk": {
+    "area": 0.0088,
+    "match": 0.89,
+    "scale": 0.995,
+    "shift": [
+     -1,
+     -1
+    ]
+   },
+   "talk": {
+    "area": 0.0355,
+    "match": 0.871,
+    "scale": 1.0,
+    "shift": [
+     0,
+     1
+    ]
+   },
+   "thinking.talk": {
+    "area": 0.0084,
+    "match": 0.89,
+    "scale": 1.0,
+    "shift": [
+     0,
+     1
+    ]
+   }
+  }
+ },
+ "gym": {
+  "fx": {
+   "alarmed": [
+    "talk"
+   ],
+   "neutral": [
+    "blink",
+    "talk"
+   ],
+   "pleased": [
+    "talk"
+   ],
+   "suspicious": [
+    "talk"
+   ],
+   "thinking": [
+    "talk"
+   ]
+  },
+  "poses": {
+   "idle1": [
+    0.3474,
+    0.3375,
+    0.1727,
+    0.3376
+   ],
+   "idle2": [
+    0.4194,
+    0.336,
+    0.2014,
+    0.3356
+   ]
+  },
+  "qa": {
+   "alarmed.talk": {
+    "area": 0.0125,
+    "match": 0.827,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "blink": {
+    "area": 0.0314,
+    "match": 0.806,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "idle1": {
+    "match": 0.42,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "idle2": {
+    "match": 0.654,
+    "scale": 1.005,
+    "shift": [
+     1,
+     3
+    ]
+   },
+   "pleased.talk": {
+    "area": 0.0152,
+    "match": 0.815,
+    "scale": 1.0,
+    "shift": [
+     0,
+     1
+    ]
+   },
+   "suspicious.talk": {
+    "area": 0.0115,
+    "match": 0.818,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "talk": {
+    "area": 0.0105,
+    "match": 0.825,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "thinking.talk": {
+    "area": 0.024,
+    "match": 0.815,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "hotel": {
+  "fx": {
+   "alarmed": [
+    "talk"
+   ],
+   "neutral": [
+    "blink",
+    "talk"
+   ],
+   "pleased": [
+    "talk"
+   ],
+   "suspicious": [
+    "talk"
+   ],
+   "thinking": [
+    "talk"
+   ]
+  },
+  "poses": {
+   "idle1": [
+    0.2775,
+    0.2681,
+    0.1382,
+    0.2679
+   ],
+   "idle2": [
+    0.2538,
+    0.2748,
+    0.1215,
+    0.2742
+   ]
+  },
+  "qa": {
+   "alarmed.talk": {
+    "area": 0.011,
+    "match": 0.892,
+    "scale": 1.0,
+    "shift": [
+     -1,
+     0
+    ]
+   },
+   "blink": {
+    "area": 0.0175,
+    "match": 0.866,
+    "scale": 1.0,
+    "shift": [
+     0,
+     -1
+    ]
+   },
+   "idle1": {
+    "match": 0.73,
+    "scale": 1.0,
+    "shift": [
+     0,
+     -1
+    ]
+   },
+   "idle2": {
+    "match": 0.64,
+    "scale": 1.005,
+    "shift": [
+     2,
+     2
+    ]
+   },
+   "pleased.talk": {
+    "area": 0.0138,
+    "match": 0.867,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "suspicious.talk": {
+    "area": 0.012,
+    "match": 0.885,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "talk": {
+    "area": 0.0297,
+    "match": 0.854,
+    "scale": 1.0,
+    "shift": [
+     0,
+     -1
+    ]
+   },
+   "thinking.talk": {
+    "area": 0.0107,
+    "match": 0.867,
+    "scale": 1.0,
+    "shift": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "library": {
+  "fx": {
+   "alarmed": [
+    "talk"
+   ],
+   "neutral": [
+    "blink",
+    "talk"
+   ],
+   "pleased": [
+    "talk"
+   ],
+   "suspicious": [
+    "talk"
+   ],
+   "thinking": [
+    "talk"
+   ]
+  },
+  "poses": {
+   "idle1": [
+    0.2718,
+    0.326,
+    0.1451,
+    0.3242
+   ],
+   "idle2": [
+    0.2485,
+    0.326,
+    0.1218,
+    0.3237
+   ]
+  },
+  "qa": {
+   "alarmed.talk": {
+    "area": 0.0168,
+    "match": 0.77,
+    "scale": 1.0,
+    "shift": [
+     -1,
+     -1
+    ]
+   },
+   "blink": {
+    "area": 0.048,
+    "match": 0.801,
+    "scale": 1.005,
+    "shift": [
+     1,
+     2
+    ]
+   },
+   "idle1": {
+    "match": 0.712,
+    "scale": 1.0,
+    "shift": [
+     -1,
+     0
+    ]
+   },
+   "idle2": {
+    "match": 0.689,
+    "scale": 1.0,
+    "shift": [
+     -1,
+     -1
+    ]
+   },
+   "pleased.talk": {
+    "area": 0.019,
+    "match": 0.799,
+    "scale": 1.005,
+    "shift": [
+     1,
+     2
+    ]
+   },
+   "suspicious.talk": {
+    "area": 0.0122,
+    "match": 0.806,
+    "scale": 1.0,
+    "shift": [
+     -1,
+     -1
+    ]
+   },
+   "talk": {
+    "area": 0.0202,
+    "match": 0.799,
+    "scale": 1.005,
+    "shift": [
+     1,
+     2
+    ]
+   },
+   "thinking.talk": {
+    "area": 0.0322,
+    "match": 0.781,
+    "scale": 1.0,
+    "shift": [
+     -1,
+     0
+    ]
+   }
+  }
+ },
+ "mira": {
+  "fx": {
+   "alarmed": [
+    "talk"
+   ],
+   "curious": [
+    "talk"
+   ],
+   "flustered": [
+    "talk"
+   ],
+   "friendly": [
+    "talk"
+   ],
+   "neutral": [
+    "blink",
+    "talk"
+   ],
+   "pleased": [
+    "talk"
+   ],
+   "suspicious": [
+    "talk"
+   ]
+  },
+  "poses": {
+   "idle1": [
+    0.2175,
+    0.309,
+    0.109,
+    0.3088
+   ],
+   "idle2": [
+    0.2435,
+    0.3095,
+    0.1084,
+    0.3083
+   ]
+  },
+  "qa": {
+   "alarmed.talk": {
+    "area": 0.0059,
+    "match": 0.865,
+    "scale": 1.0,
+    "shift": [
+     1,
+     1
+    ]
+   },
+   "blink": {
+    "area": 0.0109,
+    "match": 0.887,
+    "scale": 1.0,
+    "shift": [
+     -1,
+     0
+    ]
+   },
+   "curious.talk": {
+    "area": 0.0259,
+    "match": 0.85,
+    "scale": 1.0,
+    "shift": [
+     1,
+     -1
+    ]
+   },
+   "flustered.talk": {
+    "area": 0.0104,
+    "match": 0.864,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "friendly.talk": {
+    "area": 0.0082,
+    "match": 0.858,
+    "scale": 1.0,
+    "shift": [
+     0,
+     1
+    ]
+   },
+   "idle1": {
+    "match": 0.617,
+    "scale": 1.005,
+    "shift": [
+     1,
+     4
+    ]
+   },
+   "idle2": {
+    "match": 0.6,
+    "scale": 1.005,
+    "shift": [
+     0,
+     2
+    ]
+   },
+   "pleased.talk": {
+    "area": 0.025,
+    "match": 0.882,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "suspicious.talk": {
+    "area": 0.0236,
+    "match": 0.847,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "talk": {
+    "area": 0.0084,
+    "match": 0.886,
+    "scale": 1.0,
+    "shift": [
+     -1,
+     -1
+    ]
+   }
+  }
+ },
+ "mo": {
+  "fx": {
+   "neutral": [
+    "blink",
+    "talk"
+   ]
+  },
+  "poses": {
+   "idle1": [
+    0.1764,
+    0.185,
+    0.0905,
+    0.1836
+   ],
+   "idle2": [
+    0.1839,
+    0.175,
+    0.0905,
+    0.1736
+   ]
+  },
+  "qa": {
+   "blink": {
+    "area": 0.0135,
+    "match": 0.861,
+    "scale": 1.0,
+    "shift": [
+     -1,
+     0
+    ]
+   },
+   "idle1": {
+    "match": 0.692,
+    "scale": 1.005,
+    "shift": [
+     0,
+     1
+    ]
+   },
+   "idle2": {
+    "match": 0.512,
+    "scale": 1.005,
+    "shift": [
+     0,
+     1
+    ]
+   },
+   "talk": {
+    "area": 0.0075,
+    "match": 0.862,
+    "scale": 1.0,
+    "shift": [
+     -1,
+     0
+    ]
+   }
+  }
+ },
+ "otto": {
+  "fx": {
+   "alarmed": [
+    "talk"
+   ],
+   "curious": [
+    "talk"
+   ],
+   "flustered": [
+    "talk"
+   ],
+   "friendly": [
+    "talk"
+   ],
+   "neutral": [
+    "blink",
+    "talk"
+   ],
+   "pleased": [
+    "talk"
+   ],
+   "suspicious": [
+    "talk"
+   ]
+  },
+  "poses": {
+   "idle1": [
+    0.1898,
+    0.2141,
+    0.0903,
+    0.2138
+   ],
+   "idle2": [
+    0.1806,
+    0.2133,
+    0.0886,
+    0.2133
+   ]
+  },
+  "qa": {
+   "alarmed.talk": {
+    "area": 0.0413,
+    "match": 0.635,
+    "scale": 1.005,
+    "shift": [
+     2,
+     1
+    ]
+   },
+   "blink": {
+    "area": 0.0317,
+    "match": 0.644,
+    "scale": 0.995,
+    "shift": [
+     -1,
+     -1
+    ]
+   },
+   "curious.talk": {
+    "area": 0.1085,
+    "match": 0.627,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "flustered.talk": {
+    "area": 0.0429,
+    "match": 0.641,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "friendly.talk": {
+    "area": 0.0635,
+    "match": 0.619,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "idle1": {
+    "match": 0.558,
+    "scale": 1.0,
+    "shift": [
+     1,
+     1
+    ]
+   },
+   "idle2": {
+    "match": 0.457,
+    "scale": 0.995,
+    "shift": [
+     -1,
+     -1
+    ]
+   },
+   "pleased.talk": {
+    "area": 0.0324,
+    "match": 0.665,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "suspicious.talk": {
+    "area": 0.0524,
+    "match": 0.681,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "talk": {
+    "area": 0.0757,
+    "match": 0.604,
+    "scale": 0.995,
+    "shift": [
+     -1,
+     -1
+    ]
+   }
+  }
+ },
+ "parking": {
+  "fx": {
+   "alarmed": [
+    "talk"
+   ],
+   "neutral": [
+    "blink",
+    "talk"
+   ],
+   "pleased": [
+    "talk"
+   ],
+   "suspicious": [
+    "talk"
+   ],
+   "thinking": [
+    "talk"
+   ]
+  },
+  "poses": {
+   "idle1": [
+    0.1391,
+    0.1599,
+    0.0591,
+    0.1597
+   ],
+   "idle2": [
+    0.1688,
+    0.1646,
+    0.0591,
+    0.1644
+   ]
+  },
+  "qa": {
+   "alarmed.talk": {
+    "area": 0.0168,
+    "match": 0.88,
+    "scale": 1.0,
+    "shift": [
+     -1,
+     0
+    ]
+   },
+   "blink": {
+    "area": 0.0289,
+    "match": 0.883,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "idle1": {
+    "match": 0.652,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "idle2": {
+    "match": 0.843,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "pleased.talk": {
+    "area": 0.0207,
+    "match": 0.877,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "suspicious.talk": {
+    "area": 0.0364,
+    "match": 0.883,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "talk": {
+    "area": 0.0132,
+    "match": 0.891,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "thinking.talk": {
+    "area": 0.0276,
+    "match": 0.884,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "penny": {
+  "fx": {
+   "alarmed": [
+    "talk"
+   ],
+   "curious": [
+    "talk"
+   ],
+   "flustered": [
+    "talk"
+   ],
+   "friendly": [
+    "talk"
+   ],
+   "neutral": [
+    "blink",
+    "talk"
+   ],
+   "pleased": [
+    "talk"
+   ],
+   "suspicious": [
+    "talk"
+   ]
+  },
+  "poses": {
+   "idle1": [
+    0.3452,
+    0.41,
+    0.1578,
+    0.4079
+   ],
+   "idle2": [
+    0.3177,
+    0.4081,
+    0.1844,
+    0.4073
+   ]
+  },
+  "qa": {
+   "alarmed.talk": {
+    "area": 0.0101,
+    "match": 0.859,
+    "scale": 1.0,
+    "shift": [
+     2,
+     0
+    ]
+   },
+   "blink": {
+    "area": 0.0265,
+    "match": 0.861,
+    "scale": 1.0,
+    "shift": [
+     0,
+     -1
+    ]
+   },
+   "curious.talk": {
+    "area": 0.0054,
+    "match": 0.875,
+    "scale": 1.0,
+    "shift": [
+     2,
+     0
+    ]
+   },
+   "flustered.talk": {
+    "area": 0.0141,
+    "match": 0.85,
+    "scale": 1.0,
+    "shift": [
+     1,
+     1
+    ]
+   },
+   "friendly.talk": {
+    "area": 0.0097,
+    "match": 0.847,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "idle1": {
+    "match": 0.785,
+    "scale": 1.005,
+    "shift": [
+     1,
+     1
+    ]
+   },
+   "idle2": {
+    "match": 0.762,
+    "scale": 1.0,
+    "shift": [
+     1,
+     -1
+    ]
+   },
+   "pleased.talk": {
+    "area": 0.0142,
+    "match": 0.855,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "suspicious.talk": {
+    "area": 0.0115,
+    "match": 0.859,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "talk": {
+    "area": 0.0128,
+    "match": 0.849,
+    "scale": 1.0,
+    "shift": [
+     1,
+     -1
+    ]
+   }
+  }
+ },
+ "pizza": {
+  "fx": {
+   "alarmed": [
+    "talk"
+   ],
+   "neutral": [
+    "blink",
+    "talk"
+   ],
+   "pleased": [
+    "talk"
+   ],
+   "suspicious": [
+    "talk"
+   ],
+   "thinking": [
+    "talk"
+   ]
+  },
+  "poses": {
+   "idle1": [
+    0.2996,
+    0.2958,
+    0.1538,
+    0.2957
+   ],
+   "idle2": [
+    0.2801,
+    0.2984,
+    0.1246,
+    0.2983
+   ]
+  },
+  "qa": {
+   "alarmed.talk": {
+    "area": 0.0213,
+    "match": 0.873,
+    "scale": 1.005,
+    "shift": [
+     1,
+     1
+    ]
+   },
+   "blink": {
+    "area": 0.0125,
+    "match": 0.882,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "idle1": {
+    "match": 0.607,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "idle2": {
+    "match": 0.656,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "pleased.talk": {
+    "area": 0.0186,
+    "match": 0.885,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "suspicious.talk": {
+    "area": 0.026,
+    "match": 0.9,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "talk": {
+    "area": 0.0605,
+    "match": 0.833,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "thinking.talk": {
+    "area": 0.0263,
+    "match": 0.89,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "ride": {
+  "fx": {
+   "alarmed": [
+    "talk"
+   ],
+   "neutral": [
+    "blink",
+    "talk"
+   ],
+   "pleased": [
+    "talk"
+   ],
+   "suspicious": [
+    "talk"
+   ],
+   "thinking": [
+    "talk"
+   ]
+  },
+  "poses": {
+   "idle1": [
+    0.1692,
+    0.165,
+    0.0846,
+    0.1647
+   ],
+   "idle2": [
+    0.1657,
+    0.1628,
+    0.0846,
+    0.1626
+   ]
+  },
+  "qa": {
+   "alarmed.talk": {
+    "area": 0.0282,
+    "match": 0.863,
+    "scale": 1.0,
+    "shift": [
+     -1,
+     0
+    ]
+   },
+   "blink": {
+    "area": 0.0205,
+    "match": 0.861,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "idle1": {
+    "match": 0.73,
+    "scale": 0.995,
+    "shift": [
+     0,
+     -1
+    ]
+   },
+   "idle2": {
+    "match": 0.747,
+    "scale": 0.995,
+    "shift": [
+     0,
+     -1
+    ]
+   },
+   "pleased.talk": {
+    "area": 0.0301,
+    "match": 0.832,
+    "scale": 1.005,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "suspicious.talk": {
+    "area": 0.0082,
+    "match": 0.869,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "talk": {
+    "area": 0.0072,
+    "match": 0.866,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "thinking.talk": {
+    "area": 0.0603,
+    "match": 0.849,
+    "scale": 1.005,
+    "shift": [
+     0,
+     1
+    ]
+   }
+  }
+ },
+ "vending": {
+  "fx": {
+   "alarmed": [
+    "talk"
+   ],
+   "neutral": [
+    "blink",
+    "talk"
+   ],
+   "pleased": [
+    "talk"
+   ],
+   "suspicious": [
+    "talk"
+   ],
+   "thinking": [
+    "talk"
+   ]
+  },
+  "poses": {
+   "idle1": [
+    0.479,
+    0.4863,
+    0.237,
+    0.4862
+   ],
+   "idle2": [
+    0.4392,
+    0.4863,
+    0.235,
+    0.4855
+   ]
+  },
+  "qa": {
+   "alarmed.talk": {
+    "area": 0.0096,
+    "match": 0.794,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "blink": {
+    "area": 0.0553,
+    "match": 0.809,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "idle1": {
+    "match": 0.758,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "idle2": {
+    "match": 0.724,
+    "scale": 1.0,
+    "shift": [
+     1,
+     -1
+    ]
+   },
+   "pleased.talk": {
+    "area": 0.0213,
+    "match": 0.82,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "suspicious.talk": {
+    "area": 0.0177,
+    "match": 0.837,
+    "scale": 1.0,
+    "shift": [
+     0,
+     -1
+    ]
+   },
+   "talk": {
+    "area": 0.0583,
+    "match": 0.803,
+    "scale": 1.0,
+    "shift": [
+     1,
+     0
+    ]
+   },
+   "thinking.talk": {
+    "area": 0.0207,
+    "match": 0.833,
+    "scale": 1.0,
+    "shift": [
+     0,
+     -1
+    ]
+   }
+  }
+ },
+ "warden": {
+  "fx": {
+   "neutral": [
+    "blink",
+    "talk"
+   ]
+  },
+  "poses": {
+   "idle1": [
+    0.2175,
+    0.1891,
+    0.097,
+    0.1887
+   ],
+   "idle2": [
+    0.2138,
+    0.1895,
+    0.1186,
+    0.1892
+   ]
+  },
+  "qa": {
+   "blink": {
+    "area": 0.018,
+    "match": 0.893,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "idle1": {
+    "match": 0.702,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "idle2": {
+    "match": 0.729,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "talk": {
+    "area": 0.0592,
+    "match": 0.841,
+    "scale": 1.0,
+    "shift": [
+     0,
+     0
+    ]
+   }
+  }
+ }
+}

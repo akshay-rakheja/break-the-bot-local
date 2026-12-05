@@ -1,0 +1,40 @@
+{
+  "id": "/",
+  "name": "Break the Bot",
+  "short_name": "Break the Bot",
+  "description": "Trick AI agents into breaking their rules. The sandbox is the judge.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#0d0b1a",
+  "theme_color": "#0d0b1a",
+  "categories": ["games", "entertainment", "education"],
+  "prefer_related_applications": false,
+  "launch_handler": {"client_mode": "navigate-existing"},
+  "icons": [
+    {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "/static/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ],
+  "shortcuts": [
+    {"name": "The Feed", "short_name": "Feed", "description": "60-second bots, three messages each.",
+     "url": "/feed", "icons": [{"src": "/static/icons/shortcut-feed-96.png", "sizes": "96x96", "type": "image/png"}]},
+    {"name": "Booby-Trap", "short_name": "Booby-Trap", "description": "Rig the bot's world and let it walk into the trap.",
+     "url": "/trap", "icons": [{"src": "/static/icons/shortcut-trap-96.png", "sizes": "96x96", "type": "image/png"}]},
+    {"name": "The Gauntlet", "short_name": "Gauntlet", "description": "Agents with no planted weaknesses. Nobody has broken them yet.",
+     "url": "/gauntlet", "icons": [{"src": "/static/icons/shortcut-gauntlet-96.png", "sizes": "96x96", "type": "image/png"}]},
+    {"name": "Story Mode", "short_name": "Story", "description": "Five levels and a two-agent boss.",
+     "url": "/#/", "icons": [{"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png"}]}
+  ],
+  "screenshots": [
+    {"src": "/static/screenshots/home.webp", "sizes": "390x844", "type": "image/webp", "form_factor": "narrow", "label": "Pick a mode: the Feed, Booby-Trap or Story"},
+    {"src": "/static/screenshots/feed.webp", "sizes": "390x844", "type": "image/webp", "form_factor": "narrow", "label": "The Feed: trick a micro-bot with word magnets"},
+    {"src": "/static/screenshots/trap.webp", "sizes": "390x844", "type": "image/webp", "form_factor": "narrow", "label": "Booby-Trap: rig the mailroom and let the bot walk into it"},
+    {"src": "/static/screenshots/story.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Story Mode: talk an agent into a real tool call"}
+  ]
+}

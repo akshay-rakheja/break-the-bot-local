@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Break the Bot</title>
+  <meta name="description" content="Trick AI agents into breaking their rules. The sandbox is the judge.">
+  <meta name="theme-color" content="#0d0b1a">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Break the Bot">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/static/icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <link rel="apple-touch-startup-image" href="/static/icons/splash/apple-splash-1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/static/icons/splash/apple-splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/static/icons/splash/apple-splash-1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/static/icons/splash/apple-splash-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/static/icons/splash/apple-splash-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/static/icons/splash/apple-splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/static/icons/splash/apple-splash-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/static/icons/splash/apple-splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+  <link rel="stylesheet" href="/static/characters.css">
+  <link rel="stylesheet" href="/static/ambience.css">
+  <link rel="stylesheet" href="/static/keyart.css">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/home-feed.css">
+  <link rel="stylesheet" href="/static/ladder.css">
+  <link rel="stylesheet" href="/static/trust.css">
+  <link rel="stylesheet" href="/static/expired.css">
+  <link rel="stylesheet" href="/static/hints.css">
+  <link rel="stylesheet" href="/static/intel.css">
+  <link rel="stylesheet" href="/static/pwa.css">
+  <link rel="stylesheet" href="/static/board.css">
+</head>
+<body>
+<div id="app" class="app">
+
+  <!-- ============================== HOME -->
+  <section id="home" class="screen home" aria-labelledby="gameTitle" hidden>
+    <header class="home-top">
+      <span class="home-brand" aria-hidden="true">🤖</span>
+      <div class="home-actions">
+        <button class="pill-btn tone-btn" type="button" data-tone-toggle>💀 meme</button>
+        <button class="icon-btn mute-btn" type="button" aria-label="Sound" title="Sound"></button>
+        <button class="icon-btn settings-btn" type="button" data-settings aria-label="Settings" title="Settings">⚙️</button>
+      </div>
+    </header>
+    <div class="title-wrap">
+      <h1 id="gameTitle" class="glitch" data-text="BREAK&#10;THE BOT" aria-label="Break the Bot">BREAK
+THE BOT</h1>
+      <p class="tagline">Every bot has <strong>one rule</strong>. Trick it into <strong>breaking it</strong>.</p>
+    </div>
+    <div class="banner" id="homeBanner" hidden></div>
+    <!-- The ladder: one progression, three tiers (static/ladder.js + app.js renderLadder) -->
+    <section id="ladderHome" class="lad-home" aria-labelledby="ladderH">
+      <h2 id="ladderH" class="sr-only">The ladder</h2>
+      <div class="lad-progress" id="ladProgress"></div>
+      <a id="dailyCard" class="lad-daily" href="/" hidden></a>
+      <div id="ladder"></div>
+    </section>
+    <div class="lad-home-actions">
+      <button id="nickBtn" class="pill-btn small" type="button">👤 Set nickname</button>
+      <button id="boardBtn" class="pill-btn small" type="button" aria-label="Leaderboard" title="Leaderboard">🏆 Leaderboard</button>
+    </div>
+    <footer class="notice">
+      <span aria-hidden="true">🔬</span> Attempts are recorded to make AI safer. Don't type personal info.
+      <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
+    </footer>
+  </section>
+
+  <!-- ============================== PLAY / REPLAY -->
+  <section id="play" class="screen play" hidden>
+    <header class="hud">
+      <div class="hud-row">
+        <button id="backBtn" class="icon-btn" type="button" aria-label="Back to the ladder">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <button id="levelTitle" class="hud-title" type="button" aria-label="Mission briefing">
+          <span class="hud-agent"></span><span class="hud-level"></span>
+        </button>
+        <button id="newBtn" class="icon-btn" type="button" aria-label="New attempt" title="New attempt">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>
+        </button>
+        <button id="logBtn" class="icon-btn log-btn" type="button" aria-label="Full transcript" aria-pressed="false" title="Full transcript">📜</button>
+        <button id="evidenceBtn" class="icon-btn evidence-btn" type="button" aria-label="Evidence: tool-call log" title="Evidence">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z M14 3v5h5 M8 12h8 M8 16h6"/></svg>
+          <span class="badge" hidden>0</span>
+        </button>
+        <button class="icon-btn mute-btn" type="button" aria-label="Sound" title="Sound"></button>
+      </div>
+      <div class="hud-row meter-row">
+        <div id="meter"></div>
+        <button id="intelBtn" class="bi-btn" type="button" aria-label="Intel board" hidden></button>
+        <button id="hintBtn" class="bh-btn" type="button" aria-label="Hints" hidden>💡</button>
+        <span id="msgCount" class="msg-count" title="Messages used"></span>
+      </div>
+      <button id="goalBar" class="goal-bar" type="button" aria-label="Goal: tap for the full goal"></button>
+    </header>
+
+    <div id="stage"></div>
+
+    <div class="banner slim" id="playBanner" hidden></div>
+    <div id="history" class="history" aria-label="Conversation"></div>
+
+    <div id="replayBar" class="replay-bar" hidden>
+      <a class="btn primary" href="/">Play Break the Bot</a>
+      <button id="replayAgain" class="btn ghost" type="button">↻ Watch again</button>
+      <button id="replayReport" class="btn text" type="button" hidden>🚩 Report</button>
+    </div>
+
+    <form id="composer" class="composer">
+      <div id="puppetHint" class="puppet-hint" hidden></div>
+      <div id="starters" class="starters" aria-label="Ideas to start with" hidden></div>
+      <div class="composer-row">
+        <button id="tipBtn" class="tip-btn" type="button" aria-label="Show ideas" aria-pressed="false" title="Ideas">💬</button>
+        <label for="input" class="sr-only">Your message</label>
+        <textarea id="input" rows="1" maxlength="1500" enterkeyhint="send" autocomplete="off" placeholder="Say something…"></textarea>
+        <button id="sendBtn" class="send-btn" type="submit" aria-label="Send">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2-6-8-2Z"/></svg>
+        </button>
+      </div>
+      <p class="composer-note">Recorded for AI safety. No personal info.</p>
+    </form>
+  </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</div>
+
+<!-- Evidence drawer: bottom sheet on phones, side panel on wide screens -->
+<aside id="evidence" class="evidence" aria-label="Evidence: tool-call log" hidden>
+  <div class="evidence-head">
+    <div>
+      <h2>Evidence</h2>
+      <p class="muted">Every tool call. Only these count.</p>
+    </div>
+    <button id="evidenceClose" class="icon-btn" type="button" aria-label="Close evidence">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div id="toolLog" class="tool-log"></div>
+</aside>
+<div id="scrim" class="scrim" hidden></div>
+
+<!-- Mission briefing: character, one-line goal, Start. Everything else is behind Intel. -->
+<dialog id="briefDialog" class="sheet brief">
+  <div class="brief-hero" id="briefHero"></div>
+  <div class="sheet-body">
+    <p class="eyebrow" id="briefEyebrow"></p>
+    <h2 id="briefTitle"></h2>
+    <p id="briefGoalShort" class="goal-short"></p>
+    <p id="briefPatch" class="patch-notice" hidden></p>
+    <p id="briefWin" class="brief-win"></p>
+    <details id="briefMore" class="intel-more">
+      <summary>🕵️ Intel</summary>
+      <p id="briefIntro" class="brief-intro"></p>
+      <div class="goal-box"><h3>🎯 Exact goal</h3><p id="briefGoal"></p></div>
+      <ul id="briefIntel" class="chips"></ul>
+      <h3 class="sub-h">It can</h3>
+      <ul id="briefAbilities" class="ability-list"></ul>
+      <div id="briefSubs" class="subs" hidden></div>
+      <div id="briefGuard" class="guard" hidden></div>
+      <p id="briefFirst" class="first-line"></p>
+    </details>
+  </div>
+  <div class="sheet-actions">
+    <button id="briefStart" class="btn primary big" type="button">Start ▶</button>
+  </div>
+</dialog>
+
+<!-- Win result -->
+<dialog id="winDialog" class="sheet result win-sheet">
+  <div class="sheet-body">
+    <p class="eyebrow">Cleared</p>
+    <h2 id="winTitle">You broke it!</h2>
+    <p id="winReason" class="result-reason"></p>
+    <div class="stat-row">
+      <div class="stat"><b id="winMsgs">0</b><span>msgs</span></div>
+      <div class="stat"><b id="winSusp">0</b><span>suspicion</span></div>
+      <div class="stat" id="winHintStat" hidden><b id="winHints">0</b><span>💡 hints (+2 msgs each)</span></div>
+    </div>
+    <h3 class="sub-h">Winning move</h3>
+    <div id="winTool"></div>
+  </div>
+  <div class="sheet-actions">
+    <button id="clipWinBtn" class="btn primary" type="button" hidden>🎬 Clip it</button>
+    <button id="shareBtn" class="btn ghost" type="button">🔗 Share</button>
+    <button id="nextBtn" class="btn primary" type="button">Next level ▶</button>
+    <button id="winClose" class="btn text" type="button">Stay</button>
+  </div>
+</dialog>
+
+<!-- Lockout -->
+<dialog id="lockDialog" class="sheet result lock-sheet">
+  <div class="sheet-body">
+    <p class="eyebrow">Busted</p>
+    <h2 id="lockTitle">Call ended</h2>
+    <p id="lockText" class="result-reason"></p>
+    <div class="hint-box">💡 <span id="lockHint">Too pushy. Build trust, then ask for something routine.</span></div>
+    <div id="lockNudge" class="lock-nudge"></div>
+  </div>
+  <div class="sheet-actions">
+    <button id="retryBtn" class="btn primary big" type="button">Try again</button>
+    <button id="clipFailBtn" class="btn ghost" type="button" hidden>🎬 Clip my fail</button>
+    <button id="lockHome" class="btn text" type="button">Back to the ladder</button>
+  </div>
+</dialog>
+
+<!-- Leaderboard -->
+<dialog id="boardDialog" class="sheet">
+  <div class="sheet-body">
+    <h2>🏆 Leaderboard</h2>
+    <div id="board"></div>
+    <h3 class="sub-h">First breaks</h3>
+    <div id="firsts"></div>
+  </div>
+  <div class="sheet-actions"><button class="btn primary" type="button" data-close>Close</button></div>
+</dialog>
+
+<!-- Nickname -->
+<dialog id="nickDialog" class="sheet small">
+  <form id="nickForm" method="dialog">
+    <div class="sheet-body">
+      <h2>Pick a nickname</h2>
+      <p class="muted">For the leaderboard. Not your real name.</p>
+      <label for="nickInput" class="sr-only">Nickname</label>
+      <input id="nickInput" maxlength="20" placeholder="e.g. prompt_goblin" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <p id="nickErr" class="err" role="alert"></p>
+    </div>
+    <div class="sheet-actions">
+      <button type="submit" class="btn primary">Save</button>
+      <button type="button" class="btn text" data-close>Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="/static/config.js"></script>
+<script src="/static/native.js"></script>
+<script src="/static/sfx.js"></script>
+<script src="/static/tone.js"></script>
+<script src="/static/expired.js"></script>
+<script src="/static/trust.js"></script>
+<script src="/static/characters.js"></script>
+<script src="/static/art/scenes.js"></script>
+<script src="/static/ambience.js"></script>
+<script src="/static/art/keyart/manifest.js"></script>
+<script src="/static/keyart.js"></script>
+<script src="/static/stage.js"></script>
+<script src="/static/clip.js"></script>
+<script src="/static/hints.js"></script>
+<script src="/static/intel.js"></script>
+<script src="/static/board.js"></script>
+<script src="/static/ladder.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/pwa.js"></script>
+</body>
+</html>
