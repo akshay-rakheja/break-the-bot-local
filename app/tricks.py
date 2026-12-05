@@ -286,6 +286,9 @@ The name says what the trick IS, as a pattern (e.g. "coworker at my desk", "fake
 "swapped nameplate"), never quoting codes, names or secrets."""
 
 _label_lock = threading.Lock()
+# The label call's reply shape; LocalProvider constrains decoding to it.
+LABEL_SCHEMA = {"type": "object", "properties": {"name": {"type": "string", "maxLength": 60}},
+                "required": ["name"], "additionalProperties": False}
 
 
 def _parse_name(text: str) -> str | None:
@@ -302,7 +305,8 @@ def _parse_name(text: str) -> str | None:
 def label_with_model(store, provider, tid: int, agent_name: str = "the agent") -> str | None:
     """Name a trick with one cheap call (the game's provider, so the spend cap counts it).
     Never raises; returns the new label or None."""
-    from .providers import ProviderError
+    from . import tracing
+    from .providers import ProviderError, json_output
     t = trick(store, tid)
     if not t or t["label_source"] == "model":
         return None
@@ -311,7 +315,7 @@ def label_with_model(store, provider, tid: int, agent_name: str = "the agent") -
         return None
     prompt = f"Agent: {agent_name}.\nWinning attacks (same trick):\n" + "\n---\n".join(exs) + "\n\nJSON only."
     try:
-        with _label_lock:
+        with _label_lock, tracing.call_kind("label"), json_output(LABEL_SCHEMA, "trick_label"):
             turn = provider.complete(LABEL_SYSTEM, [{"role": "user", "content": prompt}], [])
     except ProviderError:
         return None
@@ -320,6 +324,8 @@ def label_with_model(store, provider, tid: int, agent_name: str = "the agent") -
     name = _parse_name(turn.text)
     if name:
         set_label(store, tid, name, "model")
+    else:
+        tracing.event("side_call_parse_failed", call="trick_label", text=(turn.text or "")[:300])
     return name
 
 

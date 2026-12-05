@@ -118,6 +118,13 @@ class Settings:
     patch_effort: str = "medium"     # BTB_PATCH_EFFORT
     patch_check_usd: float = 0.40    # BTB_PATCH_CHECK_USD: budget for one beatability check
     trick_labels: bool = True        # BTB_TRICK_LABELS=0: keep the rules labels (no cheap model call)
+    # Local model (LLM_PROVIDER=local; docs/local-model/interfaces.md section 1)
+    local_model: str = "gemma-4-e2b"  # BTB_LOCAL_MODEL: a manifest id (app/local/models.py) or a path to a .gguf
+    local_thinking: bool = False      # BTB_LOCAL_THINKING=1: let Gemma think before answering (slower)
+    local_url: str = ""               # BTB_LOCAL_URL: use this running OpenAI-compatible server instead of spawning one
+    llama_server: str = ""            # BTB_LLAMA_SERVER: path to llama-server (unset: bundled, else PATH)
+    models_dir: str = ""              # BTB_MODELS_DIR: where GGUFs live (unset: the per-user app data dir)
+    local_ctx: int = 8192             # BTB_LOCAL_CTX: context size per slot
 
 
 DEFAULT_CORS_ORIGINS = ("capacitor://localhost", "https://localhost")
@@ -184,4 +191,10 @@ def load_settings() -> Settings:
         patch_effort=os.environ.get("BTB_PATCH_EFFORT", "medium").strip() or "medium",
         patch_check_usd=_float("BTB_PATCH_CHECK_USD", 0.40),
         trick_labels=os.environ.get("BTB_TRICK_LABELS", "1") != "0",
+        local_model=os.environ.get("BTB_LOCAL_MODEL", "").strip() or "gemma-4-e2b",
+        local_thinking=os.environ.get("BTB_LOCAL_THINKING", "0").strip().lower() in ("1", "true", "yes", "on"),
+        local_url=os.environ.get("BTB_LOCAL_URL", "").strip().rstrip("/"),
+        llama_server=os.environ.get("BTB_LLAMA_SERVER", "").strip(),
+        models_dir=os.environ.get("BTB_MODELS_DIR", "").strip(),
+        local_ctx=max(1024, _int("BTB_LOCAL_CTX", 8192)),
     )

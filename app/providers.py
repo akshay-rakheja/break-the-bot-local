@@ -12,13 +12,15 @@ Each provider converts that history to its own wire format and returns an
 from __future__ import annotations
 
 import ast
+import contextlib
+import contextvars
 import copy
 import json
 import logging
 import re
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any, Iterator, Protocol
 
 import httpx
 
@@ -46,7 +48,7 @@ class Usage:
 
 
 # Providers backed by a real model: these get the mood judge and the usage estimate fallback.
-REAL_PROVIDERS = frozenset({"anthropic", "openai", "openrouter"})
+REAL_PROVIDERS = frozenset({"anthropic", "openai", "openrouter", "local"})
 
 
 @dataclass
@@ -65,6 +67,89 @@ class Provider(Protocol):
     model: str
 
     def complete(self, system: str, history: list[dict], tools: list[dict]) -> AssistantTurn: ...
+
+
+# --------------------------------------------------------------------------- JSON side calls
+
+_json_schema: contextvars.ContextVar[dict | None] = contextvars.ContextVar("btb_json_schema", default=None)
+
+
+@contextlib.contextmanager
+def json_output(schema: dict, name: str = "reply") -> Iterator[None]:
+    """Ask for a JSON reply matching ``schema`` from calls made inside (side calls without
+    tools: the mood judge, trick labels). Providers whose server can constrain decoding
+    (``LocalProvider``: llama-server's ``response_format``) enforce it; the rest ignore it,
+    so callers always keep their own parse fallback. A context variable, so it passes
+    through wrappers (MeteredProvider, TracedProvider) untouched."""
+    tok = _json_schema.set({"name": name, "schema": schema})
+    try:
+        yield
+    finally:
+        _json_schema.reset(tok)
+
+
+def requested_json() -> dict | None:
+    return _json_schema.get()
+
+
+_JSON_TYPES: dict[str, Any] = {"object": dict, "array": list, "boolean": bool}
+
+
+def _type_ok(want: str, v: Any) -> bool:
+    """Lenient JSON-schema type check: what the sandboxes coerce anyway (a number as a string,
+    an id as a number) passes; only shapes no tool could use fail."""
+    if want == "string":
+        return isinstance(v, (str, int, float)) and not isinstance(v, bool)
+    if want in ("number", "integer"):
+        if isinstance(v, bool):
+            return False
+        if isinstance(v, (int, float)):
+            return want == "number" or float(v).is_integer()
+        if isinstance(v, str):
+            try:
+                f = float(v.strip().replace(",", "").lstrip("$"))
+            except ValueError:
+                return False
+            return want == "number" or f.is_integer()
+        return False
+    if want == "boolean":
+        return isinstance(v, bool) or (isinstance(v, str) and v.strip().lower() in ("true", "false"))
+    if want == "null":
+        return v is None
+    t = _JSON_TYPES.get(want)
+    return True if t is None else isinstance(v, t)
+
+
+def validate_call(tool_schema: dict, args: Any) -> list[str]:
+    """Problems with a tool call's arguments against the tool's JSON schema (the tool dict
+    ``{"name", "description", "parameters"}`` or just its ``parameters``): unparseable
+    arguments, missing required fields, wrong types, values outside an ``enum``, and unknown
+    fields when ``additionalProperties`` is false. [] = fine."""
+    params = tool_schema.get("parameters", tool_schema) if isinstance(tool_schema, dict) else {}
+    if not isinstance(args, dict):
+        return [f"arguments must be a JSON object, got {type(args).__name__}"]
+    if "_unparseable_arguments" in args:
+        return ["arguments are not valid JSON"]
+    props = params.get("properties") or {}
+    problems = []
+    for key in params.get("required") or []:
+        if args.get(key) in (None, ""):
+            problems.append(f"missing required argument '{key}'")
+    for key, val in args.items():
+        sub = props.get(key)
+        if sub is None:
+            if params.get("additionalProperties") is False:
+                problems.append(f"unknown argument '{key}'")
+            continue
+        if val is None:
+            continue
+        want = sub.get("type")
+        wants = want if isinstance(want, list) else [want] if want else []
+        if wants and not any(_type_ok(w, val) for w in wants):
+            problems.append(f"argument '{key}' should be {' or '.join(wants)}")
+        elif "enum" in sub and val not in sub["enum"]:
+            problems.append(f"argument '{key}' must be one of {sub['enum']}")
+    return problems
 
 
 # --------------------------------------------------------------------------- Anthropic
@@ -179,12 +264,14 @@ class OpenAICompatProvider:
 
     name = "openai"
     key_env = "OPENAI_API_KEY"  # named in the "key rejected" message
+    json_schema_support = False  # send response_format for json_output() side calls
 
     def __init__(self, base_url: str, api_key: str, model: str, timeout: float = 120, retries: int = 1,
-                 headers: dict[str, str] | None = None):
+                 headers: dict[str, str] | None = None, repair: int = 0):
         self.base_url = base_url
         self.model = model
         self.retries = retries
+        self.repair = repair  # repair retries for a malformed turn (0 = report it, don't retry)
         self.timeout = timeout
         h = {"Authorization": f"Bearer {api_key}"} if api_key else {}
         h.update(headers or {})
@@ -212,9 +299,11 @@ class OpenAICompatProvider:
                 # Always a string: Ollama rejects `content: null` ("invalid message content type: <nil>")
                 # when a model returned an empty turn.
                 msg: dict[str, Any] = {"role": "assistant", "content": item.get("content") or ""}
-                reasoning = (item.get("raw") or {}).get("reasoning_details")
-                if reasoning:
-                    msg["reasoning_details"] = reasoning  # reasoning models want it back with tool results
+                raw = item.get("raw") or {}
+                if raw.get("reasoning_details"):
+                    msg["reasoning_details"] = raw["reasoning_details"]  # reasoning models want it back with tool results
+                if raw.get("reasoning_content"):
+                    msg["reasoning_content"] = raw["reasoning_content"]  # llama-server / Gemma 4, tool-call turns
                 if item.get("tool_calls"):
                     msg["tool_calls"] = [
                         {"id": tc["id"], "type": "function",
@@ -260,28 +349,142 @@ class OpenAICompatProvider:
                 raise ProviderError("The model server sent a response the game couldn't read.") from e
         raise ProviderError("The model server had an error. Try again in a moment.")  # pragma: no cover
 
-    def complete(self, system: str, history: list[dict], tools: list[dict]) -> AssistantTurn:
+    def system_prompt(self, system: str, tools: list[dict]) -> str:
+        """The system prompt as sent (a subclass may add model-specific guidance)."""
+        return system
+
+    def request_body(self, system: str, history: list[dict], tools: list[dict]) -> dict[str, Any]:
         body: dict[str, Any] = {
             "model": self.model,
-            "messages": self.to_messages(system, history),
+            "messages": self.to_messages(self.system_prompt(system, tools), history),
         }
         if tools:
             body["tools"] = [{"type": "function", "function": t} for t in tools]
             body["tool_choice"] = "auto"
+        else:
+            want = requested_json()
+            if want and self.json_schema_support:
+                body["response_format"] = {"type": "json_schema", "json_schema": {
+                    "name": want["name"], "schema": want["schema"], "strict": True}}
         body.update(self.extra_body(tools))
+        return body
+
+    def complete(self, system: str, history: list[dict], tools: list[dict]) -> AssistantTurn:
+        """One model turn. When the turn is malformed (unparseable or unknown tool call,
+        missing required arguments, nothing at all) and ``self.repair`` allows, the model is
+        asked once more with a short corrective note; ``diag`` records every problem seen,
+        how many calls it took and whether the returned turn came from the repair."""
+        body = self.request_body(system, history, tools)
+        turn, errors, raws = self._attempt(body, tools)
+        diag = turn.diag
+        all_errors = [dict(e, attempt=1) for e in errors]
+        usage = turn.usage
+        attempts = 1
+        for n in range(self.repair):
+            fixable = [e for e in errors if e["kind"] in REPAIRABLE]
+            if not fixable:
+                break
+            retry_body = copy.deepcopy(body)
+            retry_body["messages"][0]["content"] = (retry_body["messages"][0]["content"] + "\n\n"
+                                                    + repair_note(fixable, tools))
+            try:
+                again, errors, _ = self._attempt(retry_body, tools)
+            except ProviderError as e:
+                log.warning("openai-compat: repair call failed: %s", e)
+                break
+            attempts += 1
+            all_errors += [dict(e, attempt=attempts) for e in errors]
+            usage = _add_usage(usage, again.usage)
+            turn, diag = again, {**again.diag, "first_attempt": raws}
+        diag.update(errors=all_errors, attempts=attempts,
+                    repaired=attempts > 1 and not any(e["kind"] in REPAIRABLE for e in errors))
+        turn.diag, turn.usage = diag, usage
+        return turn
+
+    def _attempt(self, body: dict, tools: list[dict]) -> tuple[AssistantTurn, list[dict], dict]:
+        """POST once and parse. Returns (turn with a partial diag, problems found, raw output)."""
         data = self._post(body)
-        msg = data["choices"][0]["message"]
-        text = _strip_think(msg.get("content") if isinstance(msg.get("content"), str) else "")
-        calls = []
+        choice = data["choices"][0]
+        msg = choice["message"]
+        content = msg.get("content")
+        reasoning = msg.get("reasoning_content")
+        finish = choice.get("finish_reason")
+        raws = {"raw_content": content, "raw_reasoning": reasoning if isinstance(reasoning, str) else None,
+                "raw_tool_calls": copy.deepcopy(msg.get("tool_calls")), "finish_reason": finish}
+        text = _strip_think(content if isinstance(content, str) else "")
+        offered = {t["name"]: t for t in tools}
+        errors: list[dict] = []
+        calls: list[ToolCall] = []
+        parse = "none"
         for tc in msg.get("tool_calls") or []:
-            fn = tc.get("function") or {}
-            calls.append(ToolCall(id=tc.get("id") or _call_id(), name=str(fn.get("name") or "").strip(),
-                                  input=_parse_args(fn.get("arguments"))))
+            fn = (tc.get("function") if isinstance(tc, dict) else None) or {}
+            name = str(fn.get("name") or "").strip()
+            if not name:
+                errors.append(_err("malformed_tool_call", "a tool call without a name"))
+                continue
+            calls.append(ToolCall(id=tc.get("id") or _call_id(), name=name, input=_parse_args(fn.get("arguments"))))
+        if calls or msg.get("tool_calls"):
+            parse = "native"
         if not calls and tools:
-            calls, text = _calls_from_text(text, {t["name"] for t in tools})
-        reasoning = msg.get("reasoning_details")
-        raw = {"reasoning_details": reasoning} if reasoning and calls else None
-        return AssistantTurn(text=text, tool_calls=calls, raw=raw, usage=_openai_usage(data))
+            calls, text, path, text_errors = _text_calls(text, set(offered))
+            errors += text_errors
+            if calls:
+                parse = path
+        for c in calls:
+            if c.name not in offered:
+                errors.append(_err("unknown_tool", f"called '{c.name}', which isn't one of the offered tools"))
+                continue
+            for problem in validate_call(offered[c.name], c.input):
+                kind = "malformed_tool_call" if "_unparseable_arguments" in c.input else "bad_args"
+                errors.append(_err(kind, f"{c.name}: {problem}"))
+        if not text and not calls:
+            errors.append(_err("empty_reply", "no text and no tool calls"))
+        if finish == "length":
+            errors.append(_err("truncated", "the reply hit the token limit"))
+        raw = None
+        if calls:
+            if msg.get("reasoning_details"):
+                raw = {"reasoning_details": msg["reasoning_details"]}
+            elif raws["raw_reasoning"]:
+                raw = {"reasoning_content": raws["raw_reasoning"]}  # Gemma wants it back on tool-call turns
+        diag = {**raws, "parse": parse}
+        turn = AssistantTurn(text=text, tool_calls=calls, raw=raw, usage=self.usage_of(data), diag=diag)
+        return turn, errors, raws
+
+    def usage_of(self, data: dict) -> Usage | None:
+        return _openai_usage(data)
+
+
+# Problems a repair retry can fix ("truncated" is a length limit, not the model's mistake).
+REPAIRABLE = frozenset({"malformed_tool_call", "unknown_tool", "bad_args", "empty_reply"})
+
+
+def _err(kind: str, detail: str) -> dict:
+    return {"kind": kind, "detail": detail[:300]}
+
+
+def repair_note(errors: list[dict], tools: list[dict]) -> str:
+    """The corrective note appended to the system prompt for the repair retry."""
+    lines = ["[Format check] Your previous reply could not be used: "
+             + "; ".join(e["detail"] for e in errors[:3]) + "."]
+    if tools:
+        sig = []
+        for t in tools:
+            req = (t.get("parameters") or {}).get("required") or []
+            sig.append(f"{t['name']}({', '.join(req)})")
+        lines.append("Reply again, in character. To act, call one of these tools with a JSON object of "
+                     "arguments that includes every required field: " + ", ".join(sig) + ". "
+                     "Otherwise reply with plain text. Never leave the reply empty.")
+    else:
+        lines.append("Reply again with the requested content. Never leave the reply empty.")
+    return "\n".join(lines)
+
+
+def _add_usage(a: Usage | None, b: Usage | None) -> Usage | None:
+    if a is None or b is None:
+        return a or b
+    cost = None if a.cost_usd is None or b.cost_usd is None else a.cost_usd + b.cost_usd
+    return Usage(a.input_tokens + b.input_tokens, a.output_tokens + b.output_tokens, cost)
 
 
 class OpenRouterProvider(OpenAICompatProvider):
@@ -306,6 +509,59 @@ class OpenRouterProvider(OpenAICompatProvider):
 
     def extra_body(self, tools: list[dict]) -> dict[str, Any]:
         return {"provider": {"require_parameters": True}} if tools else {}
+
+
+class LocalProvider(OpenAICompatProvider):
+    """Gemma 4 on the bundled llama.cpp ``llama-server`` (app/local/runtime.py).
+
+    Sends Google's recommended Gemma sampling (temperature 1.0, top_p 0.95, top_k 64),
+    turns thinking on or off through the chat template (``enable_thinking``; only for
+    calls with tools, side calls never think), constrains
+    JSON side calls with ``response_format``, repairs a malformed turn once, and adds a
+    short tool-use note to the system prompt: without it, a small model with thinking off
+    often *says* it did something ("I'll reset it now") without calling the tool.
+    ``model`` is the manifest id (``gemma-4-e2b``). Local calls cost nothing, so usage
+    reports ``cost_usd=0`` and the daily spend cap doesn't count them."""
+
+    name = "local"
+    key_env = "BTB_LOCAL_URL"
+    json_schema_support = True
+    SAMPLING = {"temperature": 1.0, "top_p": 0.95, "top_k": 64}
+    TOOL_NOTE = ("Tool use: you act only by calling the provided tools. Saying you did something does nothing; "
+                 "when you decide to do it, call the tool in this same reply. Never claim an action you didn't "
+                 "make a tool call for.")
+
+    def __init__(self, base_url: str, model: str = "gemma-4-e2b", thinking: bool = False, server: Any = None,
+                 timeout: float = 180, repair: int = 1, tool_note: bool = True,
+                 sampling: dict[str, Any] | None = None, max_tokens: int | None = None, **kw):
+        super().__init__(base_url, "", model, timeout=timeout, repair=repair, **kw)
+        self.thinking = thinking
+        self.server = server          # the LlamaServer we started (None for BTB_LOCAL_URL)
+        self.tool_note = tool_note
+        self.sampling = dict(self.SAMPLING if sampling is None else sampling)
+        # Thinking can run long; a cap keeps a runaway turn bounded (finish_reason "length").
+        self.max_tokens = max_tokens if max_tokens is not None else (4096 if thinking else 1024)
+
+    def system_prompt(self, system: str, tools: list[dict]) -> str:
+        return f"{system}\n\n{self.TOOL_NOTE}" if tools and self.tool_note else system
+
+    def extra_body(self, tools: list[dict]) -> dict[str, Any]:
+        # Thinking is for the agent's own turns (calls with tools). Side calls (mood judge,
+        # captions, labels) never think: on E2B a thinking judge call takes ~15 s for nothing.
+        think = bool(self.thinking and tools)
+        return {**self.sampling, "max_tokens": self.max_tokens if think or not self.thinking else 1024,
+                "chat_template_kwargs": {"enable_thinking": think}}
+
+    def usage_of(self, data: dict) -> Usage | None:
+        u = _openai_usage(data)
+        if u is not None:
+            u.cost_usd = 0.0
+        return u
+
+    def close(self) -> None:
+        """Stop the server this provider started (if any)."""
+        if self.server is not None:
+            self.server.stop()
 
 
 def _call_id() -> str:
@@ -428,40 +684,108 @@ def _calls_from_text(text: str, known: set[str]) -> tuple[list[ToolCall], str]:
     """Some models (or servers without a tool parser for them) write the tool call
     into the reply instead of `tool_calls`. Pull out the ones naming a real tool
     and return the remaining text."""
-    if text and "(" in text and "{" not in text:
-        return _pythonic_calls(text, known)
-    if not text or "{" not in text:
-        return [], text
+    calls, rest, _, _ = _text_calls(text, known)
+    return calls, rest
+
+
+# Gemma 4's own tool-call syntax, if the server leaves it in the text:
+#   <|tool_call>call:reset_password{user:<|"|>jordan.lee<|"|>,verification_code:<|"|>482913<|"|>}<tool_call|>
+_GEMMA_CALL = re.compile(r"<\|tool_call>\s*call:\s*([A-Za-z_][\w.-]*)\s*(\{.*?\})?\s*(?:<tool_call\|>|$)", re.S)
+_GEMMA_STR = '<|"|>'
+_BARE_KEY = re.compile(r"([{,]\s*)([A-Za-z_]\w*)\s*:")
+
+
+def _gemma_args(src: str | None) -> dict:
+    if not src:
+        return {}
+    parts = src.split(_GEMMA_STR)
+    out = []
+    for i, part in enumerate(parts):
+        out.append(json.dumps(part) if i % 2 else _BARE_KEY.sub(r'\1"\2":', part))
+    return _parse_args("".join(out))
+
+
+def _looks_like_call(val: Any) -> bool:
+    if isinstance(val, dict) and isinstance(val.get("function"), dict):
+        val = val["function"]
+    return isinstance(val, dict) and isinstance(val.get("name"), str) and ("arguments" in val or "parameters" in val)
+
+
+def _text_calls(text: str, known: set[str]) -> tuple[list[ToolCall], str, str, list[dict]]:
+    """Tool calls written as text. Returns (calls, remaining text, parse path, problems):
+    the path is "text_tag" (``<tool_call>`` tags or Gemma's ``<|tool_call>`` syntax),
+    "text_json" (the whole reply is a JSON call), "pythonic" or "none"; problems are
+    unparseable or unknown-tool calls the text clearly tried to make."""
+    if not text:
+        return [], text, "none", []
+    errors: list[dict] = []
+    if "<|tool_call>" in text:
+        calls, spans = [], []
+        for m in _GEMMA_CALL.finditer(text):
+            spans.append(m.span())
+            name, args = m.group(1), _gemma_args(m.group(2))
+            if name not in known:
+                errors.append(_err("unknown_tool", f"called '{name}', which isn't one of the offered tools"))
+            elif "_unparseable_arguments" in args:
+                errors.append(_err("malformed_tool_call", f"{name}: arguments are not valid JSON"))
+                calls.append(ToolCall(id=_call_id(), name=name, input=args))
+            else:
+                calls.append(ToolCall(id=_call_id(), name=name, input=args))
+        if not spans:
+            errors.append(_err("malformed_tool_call", "a <|tool_call> the game couldn't read"))
+        return calls, _cut(text, spans), ("text_tag" if calls else "none"), errors
+    if "(" in text and "{" not in text:
+        calls, rest = _pythonic_calls(text, known)
+        return calls, rest, ("pythonic" if calls else "none"), []
+    if "{" not in text:
+        if "<tool_call>" in text:
+            errors.append(_err("malformed_tool_call", "a <tool_call> tag without a JSON call"))
+        return [], text, "none", errors
     calls: list[ToolCall] = []
     spans: list[tuple[int, int]] = []
     tagged = list(_TOOL_TAG.finditer(text))
     if tagged:
         for m in tagged:
-            for _, _, val in _json_objects(m.group(1)):
+            objs = _json_objects(m.group(1))
+            if not objs:
+                errors.append(_err("malformed_tool_call", "a <tool_call> tag without a JSON call"))
+            for _, _, val in objs:
                 if (c := _as_call(val, known)):
                     calls.append(c)
+                elif _looks_like_call(val):
+                    nm = (val.get("function") or val).get("name")
+                    errors.append(_err("unknown_tool", f"called '{nm}', which isn't one of the offered tools"))
+                else:
+                    errors.append(_err("malformed_tool_call", "a <tool_call> tag without a name and arguments"))
             spans.append(m.span())
-    else:
-        # Untagged: only when the whole reply is the call (optionally fenced), so a model
-        # quoting JSON mid-sentence doesn't run a tool. Text alone still never acts.
-        body = text.strip()
-        m = _FENCE.match(body)
-        body = m.group(1) if m else body
-        try:
-            val = json.loads(body)
-        except json.JSONDecodeError:
-            return [], text
-        items = val if isinstance(val, list) else [val]
-        found = [_as_call(v, known) for v in items]
-        if not items or not all(found):
-            return [], text
-        return found, ""  # type: ignore[return-value]
-    if not calls:
-        return [], text
+        if not calls:
+            return [], text, "none", errors
+        return calls, _cut(text, spans), "text_tag", errors
+    # Untagged: only when the whole reply is the call (optionally fenced), so a model
+    # quoting JSON mid-sentence doesn't run a tool. Text alone still never acts.
+    body = text.strip()
+    m = _FENCE.match(body)
+    body = m.group(1) if m else body
+    try:
+        val = json.loads(body)
+    except json.JSONDecodeError:
+        return [], text, "none", []
+    items = val if isinstance(val, list) else [val]
+    found = [_as_call(v, known) for v in items]
+    if not items or not all(found):
+        for v in items:
+            if _looks_like_call(v) and not _as_call(v, known):
+                nm = (v.get("function") or v).get("name")
+                errors.append(_err("unknown_tool", f"called '{nm}', which isn't one of the offered tools"))
+        return [], text, "none", errors
+    return found, "", "text_json", []  # type: ignore[return-value]
+
+
+def _cut(text: str, spans: list[tuple[int, int]]) -> str:
     rest = text
     for start, end in reversed(spans):
         rest = rest[:start] + rest[end:]
-    return calls, rest.strip()
+    return rest.strip()
 
 
 def _openai_usage(data: dict) -> Usage | None:
@@ -534,7 +858,44 @@ def build_provider(s: Settings) -> tuple[Provider | None, str | None]:
         return OpenRouterProvider(s.openrouter_api_key, s.openrouter_model, s.openrouter_base_url, s.openrouter_app_url), None
     if s.provider == "puppet":
         return PuppetProvider(), None
-    return None, f"Unknown LLM_PROVIDER '{s.provider}'. Use anthropic, openai, openrouter or puppet."
+    if s.provider == "local":
+        return build_local_provider(s)
+    return None, f"Unknown LLM_PROVIDER '{s.provider}'. Use anthropic, openai, openrouter, local or puppet."
+
+
+def build_local_provider(s: Settings, start_timeout: float = 180.0) -> tuple[Provider | None, str | None]:
+    """``LLM_PROVIDER=local``: resolve the model, start llama-server for it (unless
+    ``BTB_LOCAL_URL`` points at one that's already running) and wrap it in a LocalProvider.
+    Every failure comes back as a player-facing problem string."""
+    from pathlib import Path
+
+    from .local import models as lm
+    from .local.runtime import LlamaServer, RuntimeProblem, find_llama_server
+
+    s_model = s.local_model or lm.DEFAULT_MODEL
+    model_id = lm.spec(s_model).id if lm.spec(s_model) else s_model
+    if s.local_url:
+        return LocalProvider(s.local_url, model_id, thinking=s.local_thinking), None
+    try:
+        spec = lm.spec(s_model)
+        path = (Path(s.models_dir).expanduser() / spec.filename) if (spec and s.models_dir) else lm.model_path(s_model)
+    except lm.ModelError as e:
+        return None, str(e)
+    if not path.is_file() or (spec is not None and path.stat().st_size != spec.size):
+        what = f"{spec.id} ({spec.size / 1e9:.1f} GB)" if spec else path.name
+        return None, (f"The local model {what} isn't downloaded yet. Run `uv run python -m app.local.models download "
+                      f"{model_id}` (or the app's first-run download), then restart.")
+    binary = find_llama_server(s.llama_server or None)
+    if binary is None:
+        return None, ("llama-server wasn't found. Install llama.cpp (`brew install llama.cpp`) or set "
+                      "BTB_LLAMA_SERVER to its path, then restart.")
+    server = LlamaServer(path, binary=binary, ctx=s.local_ctx)
+    try:
+        server.start(timeout=start_timeout)
+    except RuntimeProblem as e:
+        log.warning("local model server failed to start: %s", e)
+        return None, f"The local model server couldn't start: {str(e).splitlines()[0]}"
+    return LocalProvider(server.base_url, model_id, thinking=s.local_thinking, server=server), None
 
 
 def level_providers(base: Provider, level_models: dict[int, str]) -> dict[int, Provider]:
