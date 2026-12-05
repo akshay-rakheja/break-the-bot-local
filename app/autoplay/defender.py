@@ -92,6 +92,8 @@ def build_defender(defender: str | None, url: str | None, model: str | None = No
         return p, {"provider": "openai-compat", "model": mid, "thinking": thinking, "gguf_sha256": None, "url": url}
     if defender == "local":
         os.environ["LLM_PROVIDER"] = "local"
+        if model:
+            os.environ["BTB_LOCAL_MODEL"] = model   # a manifest id (gemma-4-e2b / gemma-4-e4b) or a .gguf path
         if thinking:
             os.environ["BTB_LOCAL_THINKING"] = "1"
         from ..config import load_settings

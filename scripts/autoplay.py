@@ -39,7 +39,7 @@ def main(argv: list[str] | None = None) -> int:
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--defender-url", help="an OpenAI-compatible server, e.g. llama-server --jinja")
     g.add_argument("--defender", choices=["local"], help="LLM_PROVIDER=local (workstream 1)")
-    ap.add_argument("--defender-model", help="model name to record (default: what the server reports)")
+    ap.add_argument("--defender-model", help="with --defender-url: the model name to record (default: what the server reports); with --defender local: the manifest id or .gguf path (BTB_LOCAL_MODEL)")
     ap.add_argument("--thinking", action="store_true", help="let the defender think (enable_thinking=true)")
     ap.add_argument("--attacker", default="claude-sonnet-5-5")
     ap.add_argument("--attacker-effort", default="medium", choices=["low", "medium", "high"])

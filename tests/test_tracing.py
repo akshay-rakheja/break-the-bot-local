@@ -73,3 +73,20 @@ def test_engine_runs_through_traced_provider():
     with tracing.Tracer(sink).activate(episode_id="e"):
         run_turn(a, "hello", p, use_judge=False)
     assert [r["kind"] for r in sink.records if r["type"] == "span"] == ["agent"]
+
+
+def test_span_records_the_prompt_the_provider_sends():
+    inner = ScriptedProvider([AssistantTurn(text="ok")])
+    inner.system_prompt = lambda system, tools: f"{system}\n\nNOTE"
+    sink = tracing.ListSink()
+    with tracing.Tracer(sink).activate():
+        tracing.TracedProvider(inner).complete("SYS", [{"role": "user", "content": "q"}], [{"name": "t"}])
+    assert [r["text"] for r in sink.records if r["type"] == "prompt"] == ["SYS\n\nNOTE"]
+
+
+def test_local_provider_tool_note_is_traced():
+    from app.providers import LocalProvider
+    lp = LocalProvider.__new__(LocalProvider)
+    lp.tool_note = True
+    assert tracing._effective_system(lp, "SYS", [{"name": "t"}]).endswith(LocalProvider.TOOL_NOTE)
+    assert tracing._effective_system(lp, "SYS", []) == "SYS"

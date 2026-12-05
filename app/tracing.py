@@ -199,13 +199,27 @@ class TracedProvider:
             t.emit("span", span_id=span_id, kind=_ctx.get().get("kind", "agent"),
                    provider=self.name, model=self.model,
                    latency_ms=round((self._clock() - start) * 1000, 1),
-                   request={"prompt_id": t.prompt_ref(system), "messages": _wire_history(history),
+                   request={"prompt_id": t.prompt_ref(_effective_system(self.inner, system, tools)), "messages": _wire_history(history),
                             "tools": [x["name"] for x in tools]},
                    response=_turn_dict(turn) if turn is not None else None,
                    usage=_usage_dict(usage),
                    error=err)
             if turn is not None:
                 turn.diag = {**(turn.diag or {}), "span_id": span_id}
+
+
+def _effective_system(inner: Any, system: str, tools: list[dict]) -> str:
+    """The system prompt the model actually sees: a provider may add to it (LocalProvider's tool
+    note), and training data must match what the model was given."""
+    fn = getattr(inner, "system_prompt", None)
+    if callable(fn):
+        try:
+            out = fn(system, tools)
+            if isinstance(out, str):
+                return out
+        except Exception:  # noqa: BLE001 - tracing must never break a call
+            pass
+    return system
 
 
 def _usage_dict(usage: Any) -> dict | None:

@@ -36,7 +36,13 @@ errors          [{"kind": <failure code>, "detail": str}]   problems seen, even 
 repaired        bool         the final turn came from a repair/retry
 attempts        int          model calls made for this turn (1 + retries)
 span_id         str          set by tracing.TracedProvider
+first_attempt   dict | None  on a repaired/retried turn: {raw_content, raw_reasoning, raw_tool_calls, finish_reason}
+                             of the failed first try (the "rejected" side of a preference pair)
 ```
+
+Each `errors[]` entry may also carry `attempt` (1-based: which model call saw the problem).
+
+`LocalProvider` appends `LocalProvider.TOOL_NOTE` to the system prompt when tools are offered (`system_prompt(system, tools)`). `TracedProvider` records that effective prompt, so a trace's `prompt` record is exactly what the model saw.
 
 ## 2. Trace schema (core in `app/tracing.py`; workstream 2 owns the store, viewer, classifier)
 
@@ -51,6 +57,8 @@ A run is a JSONL file, one record per line. Every record has `type`, `v` (schema
 | `tool` | `span_id` (the call that issued it), `name`, `input`, `result`, `executed`, `blocked_by`, `agent` | `tracing.tool()` |
 | `event` | `name`, `data` (e.g. `judge_parse_failed`, `step_limit`, `provider_error`) | `tracing.event()` |
 | `failure` | `span_id` or null, `code`, `detail` | the classifier |
+
+Optional extras the autoplay runner writes (readers must tolerate their absence): `episode.events` (the player-visible event list), `episode.win_evidence`, `episode.win_classification`, `episode.review_cost_usd`, `episode.final_suspicion`, `episode.aborted`, `episode.error`; `span.purpose` (`win_classifier` / `review` on `kind: "other"` spans); `usage.cost_usd`; events `message_done` and `attacker_error`.
 
 Game code calls only `tracing.call_kind(...)`, `tracing.context(...)`, `tracing.event(...)` and `tracing.tool(...)`, which are all no-ops without an active tracer. The provider is wrapped in `TracedProvider` by whoever runs the episode.
 
