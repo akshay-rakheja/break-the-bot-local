@@ -85,6 +85,8 @@ def test_thinking_on_and_overrides():
     p.complete("SYS", USER, TOOLS)
     assert seen[0]["chat_template_kwargs"] == {"enable_thinking": True} and seen[0]["max_tokens"] == 4096
     assert seen[0]["temperature"] == 0.2 and "top_k" not in seen[0] and seen[0]["messages"][0]["content"] == "SYS"
+    p.complete("SYS", USER, [])   # side calls (judge, captions) never think
+    assert seen[1]["chat_template_kwargs"] == {"enable_thinking": False} and seen[1]["max_tokens"] == 1024
 
 
 def test_local_is_a_real_provider_and_costs_nothing():

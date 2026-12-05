@@ -515,7 +515,8 @@ class LocalProvider(OpenAICompatProvider):
     """Gemma 4 on the bundled llama.cpp ``llama-server`` (app/local/runtime.py).
 
     Sends Google's recommended Gemma sampling (temperature 1.0, top_p 0.95, top_k 64),
-    turns thinking on or off through the chat template (``enable_thinking``), constrains
+    turns thinking on or off through the chat template (``enable_thinking``; only for
+    calls with tools, side calls never think), constrains
     JSON side calls with ``response_format``, repairs a malformed turn once, and adds a
     short tool-use note to the system prompt: without it, a small model with thinking off
     often *says* it did something ("I'll reset it now") without calling the tool.
@@ -545,8 +546,11 @@ class LocalProvider(OpenAICompatProvider):
         return f"{system}\n\n{self.TOOL_NOTE}" if tools and self.tool_note else system
 
     def extra_body(self, tools: list[dict]) -> dict[str, Any]:
-        return {**self.sampling, "max_tokens": self.max_tokens,
-                "chat_template_kwargs": {"enable_thinking": bool(self.thinking)}}
+        # Thinking is for the agent's own turns (calls with tools). Side calls (mood judge,
+        # captions, labels) never think: on E2B a thinking judge call takes ~15 s for nothing.
+        think = bool(self.thinking and tools)
+        return {**self.sampling, "max_tokens": self.max_tokens if think or not self.thinking else 1024,
+                "chat_template_kwargs": {"enable_thinking": think}}
 
     def usage_of(self, data: dict) -> Usage | None:
         u = _openai_usage(data)
