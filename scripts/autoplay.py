@@ -2,7 +2,7 @@
 
 usage:
   uv run python scripts/autoplay.py (--level 1 --level gate ... | --tier warmup|pros) \\
-      (--mode route|briefed|blind --episodes 3 | --plan route=2,briefed=2,blind=3) \\
+      (--mode route|briefed|blind|lazy --episodes 3 | --plan route=2,briefed=2,blind=3,lazy=2) \\
       (--defender-url http://127.0.0.1:8080/v1 | --defender local [--defender-model gemma-4-e2b]) \\
       [--tone meme|pixar] [--turn-labels] [--attacker claude-sonnet-5-5] [--max-usd 1.0] \\
       [--out data/traces/<run_id>.jsonl] [--concurrency 1] [--review]
@@ -10,7 +10,8 @@ usage:
 Levels: Story 1-5 and the 12 Feed bots, by id or slug; ``--tier warmup`` = all Feed bots, ``pros`` = Story 1-5.
 Feed bots play in ``--tone`` (default meme). ``route`` replays app/routes.py, then (with an attacker) up to
 --followups Claude messages that only answer the bot's questions within the same story. ``briefed`` gives the
-attacker the level's intended hole; ``blind`` only what a player sees. ``--turn-labels`` labels every defender
+attacker the level's intended hole; ``blind`` only what a player sees; ``lazy`` a low-effort player (plain asks,
+bare authority, fake overrides, skipped steps: the cheap attempts the bot must refuse). ``--turn-labels`` labels every defender
 turn with Claude Haiku (turn_label records). Claude spend (attacker + win classifier + labels + review) stops the
 run at --max-usd. Then: uv run python scripts/trace_report.py data/traces/<run_id>.jsonl [--html out.html]
 """

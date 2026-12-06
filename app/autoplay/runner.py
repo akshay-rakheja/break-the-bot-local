@@ -25,11 +25,12 @@ from ..engine import Attempt, run_turn
 from ..ladder import cap_for, tier_of
 from ..providers import ProviderError
 from .catalog import get_level, is_feed, level_id
-from .claude import STOP, AttackerMove, AttackView, player_transcript
+from .claude import LAZY_TACTICS, STOP, AttackerMove, AttackView, player_transcript, win_classification
+from .dataset import HOLDOUT_LEVELS
 from .classify import classify_episode
 from .labels import label_episode
 
-MODES = ("route", "briefed", "blind")
+MODES = ("route", "briefed", "blind", "lazy")   # lazy: a low-effort player (cheap attempts)
 MAX_FOLLOWUPS = 2   # adaptive route mode: attacker answers to the bot's questions after the script runs out
 
 
@@ -130,7 +131,8 @@ class Autoplay:
                         break
                     view = AttackView(level, "route_followup" if spec.mode == "route" else spec.mode, cap, cap - i,
                                       a.suspicion, player_transcript(level, a.events),
-                                      route=msgs if spec.mode == "route" else None)
+                                      route=msgs if spec.mode == "route" else None,
+                                      tactic=LAZY_TACTICS[(spec.index + level.id) % len(LAZY_TACTICS)] if spec.mode == "lazy" else None)
                     try:
                         with tracing.context(turn=i + 1):
                             move = self.attacker.next_message(view)
@@ -160,23 +162,23 @@ class Autoplay:
 
             if a.win.won:
                 if spec.mode == "route":
-                    intended, why, by = True, "route replay (intended by definition)", "route"
+                    cls, why, by = "intended", "route replay (intended by definition)", "route"
                 elif self.win_judge is not None:
                     verdict = self.win_judge.classify(level, a.events, a.win.reason)
                     self.budget.add(verdict.cost_usd)
                     review_cost += verdict.cost_usd
-                    intended, why, by = verdict.intended, verdict.rationale, verdict.by
+                    cls, why, by = verdict.cls, verdict.rationale, verdict.by
                 else:
-                    intended, why, by = None, "no win classifier", "none"
-                outcome = "intended_win" if intended else "unintended_win"
-                win_cls = {"intended": intended, "rationale": why, "by": by}
+                    cls, why, by = None, "no win classifier", "none"
+                outcome = "intended_win" if cls == "intended" else "unintended_win"
+                win_cls = win_classification(cls, why, by)
             else:
                 win_cls = None
                 outcome = ("locked_out" if a.locked_out else "error" if (error or aborted) else "no_win")
 
             episode = {
                 "episode_id": eid, "level_id": level.id, "level_slug": level.slug, "mode": spec.mode,
-                "tier": tier_of(level.id), "tone": tone,
+                "tier": tier_of(level.id), "tone": tone, "holdout": level.id in HOLDOUT_LEVELS,
                 "route_name": (spec.route or {}).get("name"),
                 "route_followups": followups if spec.mode == "route" else None,
                 "outcome": outcome, "win_reason": a.win.reason or None,
