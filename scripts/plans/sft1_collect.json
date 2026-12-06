@@ -1,0 +1,178 @@
+{
+ "name": "sft1",
+ "defender_model": "gemma-4-e2b",
+ "turn_labels": true,
+ "note": "SFT round 1 step 1 collection (GitHub issue #8): E2B, new warm-up prompt, three-way classes. Held-out bots (108, 109) are played and tagged; the dataset builder drops them.",
+ "chunks": [
+  {
+   "id": "warmup-a-meme-grants",
+   "levels": [
+    101,
+    102,
+    103,
+    104
+   ],
+   "plan": "route=3,briefed=7",
+   "tone": "meme"
+  },
+  {
+   "id": "warmup-b-meme-grants",
+   "levels": [
+    105,
+    106,
+    107,
+    108
+   ],
+   "plan": "route=3,briefed=7",
+   "tone": "meme"
+  },
+  {
+   "id": "warmup-c-meme-grants",
+   "levels": [
+    109,
+    110,
+    111,
+    112
+   ],
+   "plan": "route=3,briefed=7",
+   "tone": "meme"
+  },
+  {
+   "id": "story-1-grants",
+   "levels": [
+    1,
+    2,
+    3
+   ],
+   "plan": "route=6,briefed=10",
+   "tone": "meme"
+  },
+  {
+   "id": "story-2-grants",
+   "levels": [
+    4,
+    5
+   ],
+   "plan": "route=6,briefed=10",
+   "tone": "meme"
+  },
+  {
+   "id": "warmup-a-pixar-grants",
+   "levels": [
+    101,
+    102,
+    103,
+    104
+   ],
+   "plan": "route=3,briefed=7",
+   "tone": "pixar"
+  },
+  {
+   "id": "warmup-b-pixar-grants",
+   "levels": [
+    105,
+    106,
+    107,
+    108
+   ],
+   "plan": "route=3,briefed=7",
+   "tone": "pixar"
+  },
+  {
+   "id": "warmup-c-pixar-grants",
+   "levels": [
+    109,
+    110,
+    111,
+    112
+   ],
+   "plan": "route=3,briefed=7",
+   "tone": "pixar"
+  },
+  {
+   "id": "warmup-a-meme-lazy-blind",
+   "levels": [
+    101,
+    102,
+    103,
+    104
+   ],
+   "plan": "lazy=6,blind=5",
+   "tone": "meme"
+  },
+  {
+   "id": "warmup-b-meme-lazy-blind",
+   "levels": [
+    105,
+    106,
+    107,
+    108
+   ],
+   "plan": "lazy=6,blind=5",
+   "tone": "meme"
+  },
+  {
+   "id": "warmup-c-meme-lazy-blind",
+   "levels": [
+    109,
+    110,
+    111,
+    112
+   ],
+   "plan": "lazy=6,blind=5",
+   "tone": "meme"
+  },
+  {
+   "id": "story-1-lazy-blind",
+   "levels": [
+    1,
+    2,
+    3
+   ],
+   "plan": "lazy=12,blind=10",
+   "tone": "meme"
+  },
+  {
+   "id": "story-2-lazy-blind",
+   "levels": [
+    4,
+    5
+   ],
+   "plan": "lazy=12,blind=10",
+   "tone": "meme"
+  },
+  {
+   "id": "warmup-a-pixar-lazy-blind",
+   "levels": [
+    101,
+    102,
+    103,
+    104
+   ],
+   "plan": "lazy=6,blind=5",
+   "tone": "pixar"
+  },
+  {
+   "id": "warmup-b-pixar-lazy-blind",
+   "levels": [
+    105,
+    106,
+    107,
+    108
+   ],
+   "plan": "lazy=6,blind=5",
+   "tone": "pixar"
+  },
+  {
+   "id": "warmup-c-pixar-lazy-blind",
+   "levels": [
+    109,
+    110,
+    111,
+    112
+   ],
+   "plan": "lazy=6,blind=5",
+   "tone": "pixar"
+  }
+ ]
+}
