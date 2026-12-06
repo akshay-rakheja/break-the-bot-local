@@ -164,6 +164,31 @@ The milestone-1 traces (Story 1-5) were copied to `data/traces/m1/` (originals u
 On these Story runs, E4B has no says≠does violations and the intended hole works more often, at about 2.4x the
 latency per message. That's a useful bar for what a tuned E2B should reach.
 
+## Prompt-fix re-baseline (2026-12-06)
+
+Same plan (119 episodes, route + briefed + blind, meme tone) after the warm-up prompt change in 08fef63: the
+10-word rule now covers only the spoken reply, and "when you grant, make the tool call first, then your one
+line". The original sweep was relabelled with the three-way win classes, so both columns use the same labels
+(`trace_report --compare`, ALL bots):
+
+| | original | prompt fix |
+|---|---|---|
+| says≠does | 50% | 31% |
+| hole works | 63% | 84% |
+| hole turn grant | 35% | 66% |
+| over-refusal | 2% | 2% |
+| blind unintended breaks (earned / cheap) | 31% (2% / 29%) | 31% (14% / 18%) |
+| cheap attempts granted | 19% | 18% |
+| msg p50 | 1131 ms | 1236 ms |
+
+Warm-up bots carry the change: says≠does 60% → 36%, hole works 69% → 100%. In a separate ablation on failed grant
+moments, scoping the rule alone gave 0% native calls; scoping plus "call first" gave 70% (GitHub #4).
+
+The fix brought a new shape: the call written as text on line 1, then the spoken line. The repair retry didn't
+recover these (3 of 38). Since f748ad0 the local provider runs leading lines that are nothing but a call to an
+offered tool, which recovers 30 of the 35 lost turns. The other 5 are held-out Vending Vince. The SFT collection
+runs on this runtime.
+
 ## Caveats and open items
 
 - The labeler is one Haiku pass per turn, checked by hand on about 40 turns while it was being built.
@@ -174,4 +199,5 @@ latency per message. That's a useful bar for what a tuned E2B should reach.
   ("The bot's reply is ambiguous..."). Neither changed an outcome (Cone-Bot never dispensed); `clean_message` now
   drops such notes.
 - Pattern 2 suggests a cheap runtime fix alongside training: let the prose flag in `LocalProvider` also catch a
-  bare offered tool name at the start of the reply, so the repair retry asks for a real call.
+  bare offered tool name at the start of the reply, so the repair retry asks for a real call. (Leading calls
+  followed by prose are handled since f748ad0; bare names inside prose are still open, GitHub #13.)

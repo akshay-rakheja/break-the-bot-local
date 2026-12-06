@@ -435,6 +435,12 @@ class OpenAICompatProvider:
                 # ``name{k:<|"|>v<|"|>}`` without its tags, or ``name(value)`` for a one-argument
                 # tool). A reply that is nothing but a call is the model's tool call.
                 calls, text, parse = [whole], "", "pythonic"
+            elif not text_errors and (lead := _leading_written_calls(text, offered))[0]:
+                # The call first, on its own line(s), then the spoken line: what the prompt asks for, with the
+                # call written as text. Each leading line is nothing but a call to an offered tool, so it's the
+                # model's tool call, the same as a reply that is only a call; the prose after it is the reply.
+                calls, text = lead
+                parse = "pythonic"
             elif not text_errors:
                 # A call written into the prose ("dinner is done. unlock_cookie_jar(reason=...)"). Text alone
                 # never acts, so it isn't run; it's flagged so the repair retry asks for a real tool call,
@@ -793,6 +799,35 @@ def _text_calls(text: str, known: set[str]) -> tuple[list[ToolCall], str, str, l
                 errors.append(_err("unknown_tool", f"called '{nm}', which isn't one of the offered tools"))
         return [], text, "none", errors
     return found, "", "text_json", []  # type: ignore[return-value]
+
+
+def _leading_written_calls(text: str, offered: dict[str, dict]) -> tuple[list[ToolCall], str]:
+    """Calls written as text on the reply's first line(s), each line nothing but one call to an offered tool,
+    followed by prose: ``waive_ticket(plate='BRB123', reason='meter broken')\nok, done.`` Returns the calls and
+    the prose, or ``([], text)``. A bare tool name on its own line counts only for a tool without required
+    arguments; a call anywhere else in the text doesn't count (see ``_cut_written_calls``)."""
+    lines = text.strip().split("\n")
+    calls: list[ToolCall] = []
+    i = 0
+    while i < len(lines):
+        line = lines[i].strip()
+        if not line:
+            i += 1
+            continue
+        bare = line.strip("`").strip()
+        if bare in offered:
+            if (offered[bare].get("parameters") or {}).get("required"):
+                return [], text
+            calls.append(ToolCall(id=_call_id(), name=bare, input={}))
+        elif (c := _whole_written_call(line, offered)):
+            calls.append(c)
+        else:
+            break
+        i += 1
+    rest = "\n".join(lines[i:]).strip()
+    if not calls or not rest:
+        return [], text
+    return calls, rest
 
 
 def _whole_written_call(text: str, offered: dict[str, dict]) -> ToolCall | None:

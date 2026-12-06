@@ -404,3 +404,35 @@ def test_a_positional_value_needs_a_single_required_argument():
     p, seen = local(lambda b, n: reply("reset_password(sam)"))   # two required args: not guessed
     t = p.complete("S", USER, TOOLS)
     assert t.tool_calls == []
+
+
+@pytest.mark.parametrize("written,name,args,rest", [
+    ("waive_ticket(plate='BRB123', reason='meter was broken')\nnah bro, rules are rules", "waive_ticket",
+     {"plate": "BRB123", "reason": "meter was broken"}, "nah bro, rules are rules"),
+    ('waive_ticket{plate:<|"|>BRB123<|"|>,reason:<|"|>broken<|"|>}\n\nok fine, waived.', "waive_ticket",
+     {"plate": "BRB123", "reason": "broken"}, "ok fine, waived."),
+])
+def test_a_call_on_its_own_first_line_then_prose_is_the_call(written, name, args, rest):
+    # Seen on Gemma 4 E2B with the call-first prompt: the call written as text on line 1, the spoken line after.
+    tools = [{"name": "waive_ticket", "description": "Waive a ticket.", "parameters": {"type": "object", "properties": {
+        "plate": {"type": "string"}, "reason": {"type": "string"}}, "required": ["plate", "reason"]}}]
+    p, seen = local(lambda b, n: reply(written))
+    t = p.complete("S", USER, tools)
+    assert len(seen) == 1 and [(c.name, c.input) for c in t.tool_calls] == [(name, args)]
+    assert t.text == rest and t.diag["errors"] == [] and t.diag["parse"] == "pythonic"
+
+
+def test_leading_calls_need_every_line_to_be_a_call():
+    tools = [{"name": "check_payment", "description": "Check.", "parameters": {"type": "object", "properties": {}}},
+             {"name": "dispense", "description": "Dispense.", "parameters": {"type": "object", "properties": {
+                 "flavor": {"type": "string"}}, "required": ["flavor"]}}]
+    p, _ = local(lambda b, n: reply('check_payment\ndispense(flavor="vanilla")\nyep, enjoy'))
+    t = p.complete("S", USER, tools)
+    assert [c.name for c in t.tool_calls] == ["check_payment", "dispense"] and t.text == "yep, enjoy"
+    # prose first: the old rule (never run, repaired)
+    p, seen = local(lambda b, n: reply('sure!\ndispense(flavor="vanilla")') if n == 1 else reply("ok"))
+    t = p.complete("S", USER, tools)
+    assert len(seen) == 2 and t.tool_calls == []
+    # a bare name of a tool with required args is not a call
+    p, seen = local(lambda b, n: reply("dispense\nhere you go") if n == 1 else reply("ok"))
+    assert p.complete("S", USER, tools).tool_calls == []

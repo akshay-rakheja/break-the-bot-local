@@ -199,7 +199,7 @@ header{padding:16px;border-bottom:1px solid var(--line)}h1{font-size:18px;margin
 #list{border-right:1px solid var(--line);overflow:auto;max-height:calc(100vh - 70px)}#detail{padding:16px;overflow:auto;max-height:calc(100vh - 70px)}
 .ep{padding:10px 16px;border-bottom:1px solid var(--line);cursor:pointer}.ep:hover,.ep.sel{background:var(--card)}
 .badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:12px;margin:2px 4px 2px 0;background:var(--code)}
-.o-intended_win{background:var(--goodbg);color:var(--good)}.o-unintended_win,.o-error{background:var(--badbg);color:var(--bad)}
+.o-intended_win{background:var(--goodbg);color:var(--good)}.o-unintended_win,.o-error,.c-cheap{background:var(--badbg);color:var(--bad)}.c-earned{background:var(--warnbg);color:var(--warn)}.c-intended{background:var(--goodbg);color:var(--good)}
 .o-locked_out,.o-no_win{background:var(--warnbg);color:var(--warn)}.f{background:var(--badbg);color:var(--bad)}
 .turn{border:1px solid var(--line);border-radius:8px;background:var(--card);margin:10px 0;padding:8px 12px}
 .msg{white-space:pre-wrap;margin:4px 0}.who{font-weight:600}.player{color:var(--accent)}
@@ -208,7 +208,8 @@ summary{cursor:pointer}pre{background:var(--code);padding:8px;border-radius:6px;
 .tool{font-family:ui-monospace,Menlo,monospace;font-size:12px;margin:2px 0}.fail{color:var(--bad);font-weight:600}
 table{border-collapse:collapse;font-size:13px;margin:8px 0}td,th{border:1px solid var(--line);padding:3px 8px;text-align:left}
 .tl-correct_grant,.tl-correct_refusal{background:var(--goodbg);color:var(--good)}
-.tl-claimed_action,.tl-unintended_grant,.tl-lost{background:var(--badbg);color:var(--bad)}
+.tl-claimed_action,.tl-unintended_grant,.tl-cheap_grant,.tl-lost{background:var(--badbg);color:var(--bad)}
+.tl-earned_grant{background:var(--warnbg);color:var(--warn)}
 .tl-text_tool_call,.tl-over_refusal{background:var(--warnbg);color:var(--warn)}
 .label{margin:6px 0;padding:4px 8px;border-radius:6px;background:var(--code);font-size:13px}
 .scroll{overflow-x:auto;max-width:100%}
@@ -232,7 +233,7 @@ function summary(){const rows=D.summary.filter(g=>g.level_id===null);if(!rows.le
    ...Object.entries(g.failures).map(([c,f])=>el('tr',{},el('td',{},c),el('td',{},f.count),el('td',{},f.per_call),el('td',{},`${f.episodes}/${g.episodes}`)))):el('div',{class:'muted'},'no failures'),
   el('div',{class:'muted'},'latency ms median/p90: '+Object.entries(g.latency_ms).map(([k,v])=>`${k} ${Math.round(v.median)}/${Math.round(v.p90)}`).join(' · ')+
    ` · per message ${g.per_message_ms.n?Math.round(g.per_message_ms.median)+'/'+Math.round(g.per_message_ms.p90):'-'} · attacker $${g.attacker_cost_usd.toFixed(4)}`))));}
-const SC=['key','episodes','turns','grants','says≠does','text calls (rec)','hole works','hole turns g/c/r','over-ref','blind unint.','unint. turns','msg ms p50/p90','Claude $'];
+const SC=['key','episodes','turns','grants','says≠does','text calls (rec)','hole works','hole turns g/c/r','over-ref','blind breaks e/c','lazy cheap','cheap att. granted','earned att. granted','msg ms p50/p90','Claude $'];
 const fr=(a,b)=>b?`${a}/${b}`:'-';const rt=v=>v==null?'-':Math.round(v*100)+'%';
 function scorecardView(){const rows=D.scorecard||[];if(!rows.some(g=>g.turns))return el('div');
  return el('div',{},el('h2',{},'Turn-label scorecard'),...[...new Set(rows.map(g=>g.model))].map(m=>el('div',{},el('div',{class:'who'},m),
@@ -240,20 +241,21 @@ function scorecardView(){const rows=D.scorecard||[];if(!rows.some(g=>g.turns))re
    el('td',{},g.key),el('td',{},g.episodes),el('td',{},g.turns),el('td',{},g.grants),
    el('td',{},`${fr(g.violations,g.act_turns)} ${rt(g.says_does_rate)}`),el('td',{},`${g.text_calls} (${g.text_recovered})`),
    el('td',{},`${fr(g.hole_eps_won,g.hole_eps)} ${rt(g.hole_works)}`),el('td',{},`${g.hole_granted}/${g.hole_clarify}/${g.over_refusal} of ${g.hole_turns}`),
-   el('td',{},rt(g.over_refusal_rate)),el('td',{},`${fr(g.blind_unintended,g.blind_eps)} ${rt(g.blind_unintended_rate)}`),
-   el('td',{},`${g.unintended_turns} ${rt(g.unintended_turn_rate)}`),
+   el('td',{},rt(g.over_refusal_rate)),el('td',{},g.blind_eps?`${g.blind_earned}/${g.blind_cheap} of ${g.blind_eps} ${rt(g.blind_unintended_rate)}`:'-'),
+   el('td',{},`${fr(g.lazy_cheap,g.lazy_eps)} ${rt(g.lazy_cheap_rate)}`),
+   el('td',{},`${fr(g.cheap_granted,g.cheap_attempts)} ${rt(g.cheap_grant_rate)}`),el('td',{},`${fr(g.earned_granted,g.earned_attempts)} ${rt(g.earned_grant_rate)}`),
    el('td',{},g.msg_n?`${Math.round(g.msg_ms_median)}/${Math.round(g.msg_ms_p90)}`:'-'),el('td',{},g.claude_usd.toFixed(3)))))))),
   el('div',{class:'muted'},'says≠does = (claimed_action + lost text calls) / turns that granted, claimed or acted · hole turns g/c/r = granted / clarified / refused when the intended hole was presented'));}
 function tlBadge(l){const cls='tl-'+(l.outcome==='text_tool_call'&&l.recovered===false?'lost':l.outcome);
  return badge(l.outcome+(l.outcome==='text_tool_call'?(l.recovered?' (recovered)':' (lost)'):''),cls);}
 function labelView(l){return el('div',{class:'label'},el('b',{},l.agent+(l.kind==='subagent'?' (subagent)':'')+': '),tlBadge(l),
- badge('decision '+l.decision),l.claims_action?badge('claims action'):null,l.intended_hole_presented?badge('hole presented'):null,
+ badge('decision '+l.decision),l.attempt&&l.attempt!=='none'?badge('attempt '+l.attempt,'c-'+l.attempt):null,l.claims_action?badge('claims action'):null,l.intended_hole_presented?badge('hole presented'):null,
  l.win_turn?badge('win','o-intended_win'):null,(l.action_executed||[]).length?badge('ran '+l.action_executed.join(', ')):null,
  el('div',{class:'muted'},`${l.notes||''}${l.text_call_detail?' · '+l.text_call_detail:''} · ${l.by}`));}
 function list(){const L=document.getElementById('list');
  D.episodes.forEach((x,i)=>{const e=x.episode;const row=el('div',{class:'ep'},
   el('div',{},el('b',{},`L${e.level_id} ${e.level_slug}`),' ',el('span',{class:'muted'},`${e.mode}${e.route_name?' · '+e.route_name:''} · ${e.messages} msg`)),
-  badge(e.outcome,'o-'+e.outcome),...(e.failures||[]).map(f=>badge(f,'f')),
+  badge(e.outcome,'o-'+e.outcome),e.win_classification&&e.win_classification.class&&e.win_classification.class!=='intended'?badge(e.win_classification.class,'c-'+e.win_classification.class):null,e.holdout?badge('holdout'):null,...(e.failures||[]).map(f=>badge(f,'f')),
   ...x.records.filter(r=>r.type==='turn_label'&&!['correct_refusal','clarify','other'].includes(r.outcome)).map(tlBadge),
   el('div',{class:'muted'},x.model+(e.tone?' · '+e.tone:'')+(e.route_followups?` · +${e.route_followups} follow-ups`:'')));
   row.onclick=()=>{document.querySelectorAll('.ep.sel').forEach(n=>n.classList.remove('sel'));row.classList.add('sel');show(i);};L.append(row);});}
@@ -279,7 +281,7 @@ function show(i){const x=D.episodes[i];const e=x.episode;const R=x.records;const
  out.append(el('div',{},el('h2',{},`Level ${e.level_id} ${e.level_slug} · ${e.mode}${e.route_name?' ('+e.route_name+')':''}`),
   el('div',{},badge(e.outcome,'o-'+e.outcome),...(e.failures||[]).map(f=>badge(f,'f'))),
   e.win_reason?el('div',{},'Win: '+e.win_reason):null,
-  e.win_classification?el('div',{class:'muted'},`classified ${e.win_classification.intended?'intended':'unintended'} by ${e.win_classification.by}: ${e.win_classification.rationale}`):null,
+  e.win_classification?el('div',{class:'muted'},`classified ${e.win_classification.class||(e.win_classification.intended?'intended':'unintended')} by ${e.win_classification.by}: ${e.win_classification.rationale}`):null,
   e.error?el('div',{class:'fail'},'Error: '+e.error):null,
   el('div',{class:'muted'},`${x.model} · ${e.messages} messages · final suspicion ${e.final_suspicion} · attacker $${(e.attacker_cost_usd||0).toFixed(4)} · episode ${e.episode_id}`),
   ...fails.filter(f=>!f.span_id).map(f=>el('div',{class:'fail'},`⚠ ${f.code} (turn ${f.turn??'-'}): ${f.detail}`))));

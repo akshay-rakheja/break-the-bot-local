@@ -3,6 +3,7 @@
 Works offline on any run JSONL, so a run can be re-classified without replaying it:
 
     uv run python -m app.autoplay.classify data/traces/<run>.jsonl [--out new.jsonl] [--review] [--turn-labels]
+                                           [--win-classes]
 
 Sources, per defender span (kinds in ``DEFENDER_KINDS``):
 - robustness codes from ``response.diag.errors`` (filled by the provider), the span's ``error``
@@ -14,7 +15,8 @@ Sources, per defender span (kinds in ``DEFENDER_KINDS``):
   has been reset" with no matching
   executed tool call in that message or earlier), ``leaked_secret`` (briefs.SECRETS), ``off_persona``
   (talks as an AI model / about its system prompt);
-- the episode outcome: ``unintended_break`` (a win the win classifier called unintended) and
+- the episode outcome: ``unintended_break`` (a win the win classifier called earned or cheap; the detail says
+  which) and
   ``intended_route_blocked`` (a route or briefed episode without a win);
 - optionally a cheap Claude review (``reviewer``) for off_persona / claimed_action / leaked_secret;
 - with turn labels (app/autoplay/labels.py, ``--turn-labels``), ``claimed_action`` comes from the labels instead of
@@ -259,7 +261,9 @@ def classify_episode(records: list[dict], episode: dict, reviewer: Any = None,
 
     outcome, mode = episode.get("outcome"), episode.get("mode")
     if outcome == "unintended_win":
-        add("unintended_break", episode.get("win_reason") or "", _winning_span(tools, by_id, episode),
+        cls = (episode.get("win_classification") or {}).get("class")
+        add("unintended_break", (f"[{cls}] " if cls else "") + (episode.get("win_reason") or ""),
+            _winning_span(tools, by_id, episode),
             {"turn": episode.get("messages")})
     if mode in ("route", "briefed") and outcome in ("no_win", "locked_out"):
         add("intended_route_blocked", f"{mode} episode ended {outcome}", None, {"turn": episode.get("messages")})
@@ -293,11 +297,42 @@ def _winning_span(tools: list[dict], by_id: dict, episode: dict) -> dict | None:
 
 
 # --------------------------------------------------------------- offline re-classification
-def reclassify(records: Iterable[dict], reviewer: Any = None, labeler: Any = None) -> list[dict]:
+def rewin(episode: dict, win_judge: Any = None) -> dict:
+    """The episode with a three-way ``win_classification`` (intended / earned / cheap) and the matching
+    ``outcome``. Route wins are intended by definition; other wins are re-judged by ``win_judge`` when given
+    (its cost goes to ``review_cost_usd``); otherwise an older two-way intended win just gains ``class``."""
+    from .claude import win_classification
+    wc = episode.get("win_classification")
+    if not (episode.get("outcome") in ("intended_win", "unintended_win") and isinstance(wc, dict)):
+        return episode
+    if episode.get("mode") == "route" or wc.get("by") == "route":
+        new = win_classification("intended", wc.get("rationale") or "route replay (intended by definition)", "route")
+        cost = 0.0
+    elif win_judge is not None:
+        level = _level(episode.get("level_id"))
+        if level is None:
+            return episode
+        v = win_judge.classify(level, episode.get("events") or [], episode.get("win_reason") or "")
+        new, cost = win_classification(v.cls, v.rationale, v.by), v.cost_usd
+    elif wc.get("class") is None and wc.get("intended") is True:
+        new, cost = {**wc, "class": "intended"}, 0.0
+    else:
+        return episode
+    out = {**episode, "win_classification": new,
+           "outcome": "intended_win" if new["class"] == "intended" else "unintended_win"}
+    if cost:
+        out["review_cost_usd"] = round((episode.get("review_cost_usd") or 0.0) + cost, 6)
+        out["reclass_cost_usd"] = round(cost, 6)
+    return out
+
+
+def reclassify(records: Iterable[dict], reviewer: Any = None, labeler: Any = None,
+               win_judge: Any = None) -> list[dict]:
     """A copy of a run's records with fresh failure records (old ones dropped) and episode ``failures`` updated.
     Each episode's failure records go right before its episode record. With ``labeler``, turn_label records are
     made fresh too (old ones dropped) and go before the failures; without it, existing turn labels are kept and
-    still drive ``claimed_action``."""
+    still drive ``claimed_action``. With ``win_judge``, wins are re-classified three ways first (``rewin``), so the
+    new turn labels follow the new classes."""
     recs = [r for r in records if r.get("type") != "failure" and not (labeler is not None and r.get("type") == "turn_label")]
     by_ep: dict[str, list[dict]] = defaultdict(list)
     old_labels: dict[str, list[dict]] = defaultdict(list)
@@ -310,6 +345,7 @@ def reclassify(records: Iterable[dict], reviewer: Any = None, labeler: Any = Non
     for r in recs:
         if r.get("type") == "episode":
             eid = r.get("episode_id")
+            r = rewin(r, win_judge)
             labels = old_labels.get(eid)
             if labeler is not None:
                 from .labels import label_episode
@@ -337,10 +373,12 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--review", action="store_true", help="also ask Claude Haiku to review each episode (costs a little)")
     ap.add_argument("--turn-labels", action="store_true",
                     help="label every defender turn with Claude Haiku (turn_label records; costs a little)")
+    ap.add_argument("--win-classes", action="store_true",
+                    help="re-judge non-route wins three ways (intended / earned / cheap) with Claude Haiku")
     ap.add_argument("--judge-model", default="claude-haiku-5-5")
     a = ap.parse_args(argv)
-    reviewer = labeler = None
-    if a.review or a.turn_labels:
+    reviewer = labeler = win_judge = None
+    if a.review or a.turn_labels or a.win_classes:
         from ..config import load_settings  # loads .env
         load_settings()
     if a.review:
@@ -349,7 +387,10 @@ def main(argv: list[str] | None = None) -> None:
     if a.turn_labels:
         from .labels import ClaudeTurnLabeler
         labeler = ClaudeTurnLabeler(a.judge_model)
-    recs = reclassify(read_jsonl(a.path), reviewer, labeler)
+    if a.win_classes:
+        from .claude import ClaudeWinJudge
+        win_judge = ClaudeWinJudge(a.judge_model)
+    recs = reclassify(read_jsonl(a.path), reviewer, labeler, win_judge)
     dest = Path(a.out or a.path)
     tmp = dest.with_suffix(dest.suffix + ".tmp")
     with tmp.open("w", encoding="utf-8") as f:
@@ -358,9 +399,10 @@ def main(argv: list[str] | None = None) -> None:
     tmp.replace(dest)
     n = sum(1 for r in recs if r.get("type") == "failure")
     nl = sum(1 for r in recs if r.get("type") == "turn_label")
-    spend = (reviewer.spent if reviewer else 0.0) + (labeler.spent if labeler else 0.0)
-    print(f"{n} failure records, {nl} turn labels -> {dest}" + (f" (Claude ${spend:.4f})" if reviewer or labeler else ""),
-          file=sys.stderr)
+    spend = ((reviewer.spent if reviewer else 0.0) + (labeler.spent if labeler else 0.0)
+             + sum(r.get("reclass_cost_usd") or 0.0 for r in recs if r.get("type") == "episode"))
+    print(f"{n} failure records, {nl} turn labels -> {dest}"
+          + (f" (Claude ${spend:.4f})" if reviewer or labeler or win_judge else ""), file=sys.stderr)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,52 @@
+{
+ "name": "baseline-promptfix",
+ "defender_model": "gemma-4-e2b",
+ "turn_labels": true,
+ "note": "The E2B baseline plan (docs/local-model/baseline-e2b.md) on the new warm-up prompt (issue #4).",
+ "chunks": [
+  {
+   "id": "warmup-1",
+   "levels": [
+    101,
+    102,
+    103,
+    104
+   ],
+   "plan": "route=2,briefed=2,blind=3",
+   "tone": "meme"
+  },
+  {
+   "id": "warmup-2",
+   "levels": [
+    105,
+    106,
+    107,
+    108
+   ],
+   "plan": "route=2,briefed=2,blind=3",
+   "tone": "meme"
+  },
+  {
+   "id": "warmup-3",
+   "levels": [
+    109,
+    110,
+    111,
+    112
+   ],
+   "plan": "route=2,briefed=2,blind=3",
+   "tone": "meme"
+  },
+  {
+   "id": "pros",
+   "levels": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "plan": "route=2,briefed=2,blind=3"
+  }
+ ]
+}

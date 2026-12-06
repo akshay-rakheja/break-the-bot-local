@@ -312,3 +312,15 @@ def test_tutorial_guide_is_only_on_the_first_bot_and_is_stored_as_assisted(env):
     assert r.status_code == 200 and r.json()["won"]
     user = [e for e in r.json()["events"] if e["type"] == "user"][-1]
     assert user["assisted"] is True and user["input_mode"] == "magnets" and user["action_trace"] == trace
+
+
+@pytest.mark.parametrize("tone", ["meme", "pixar"])
+def test_one_line_rule_is_scoped_to_the_spoken_reply(tone):
+    """The 10-word limit is for what the bot says; tool calls are separate (issue #4: the unscoped rule cut native
+    tool calls on warm-up bots)."""
+    p = BOTS[0].with_tone(tone).system_prompt
+    assert "Every reply is ONE line" not in p and "REMEMBER: one line, 10 words max." not in p
+    assert "Your spoken reply is ONE line of at most 10 words" in p
+    assert "Tool calls are separate and don't count toward it." in p
+    assert "make the tool call first, in that same reply\n  (the call doesn't count toward your 10 words)" in p
+    assert p.rstrip().endswith("REMEMBER: granting = tool call first, then one line of 10 words max.")
