@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 import threading
 
+from . import tracing
 from .providers import Provider, ProviderError
 
 TONES = ("meme", "pixar")
@@ -138,11 +139,15 @@ def write_caption(provider: Provider, level, events: list[dict], outcome: str, t
     prompt = (f"Tone: {tone}. {TONE_GUIDE[tone]}\n\n{summarize(level, events, outcome, win_reason)}\n\n"
               "Write the caption now (6-10 words, a complete line).")
     try:
-        turn = provider.complete(SYSTEM, [{"role": "user", "content": prompt}], [])
+        with tracing.call_kind("caption"):
+            turn = provider.complete(SYSTEM, [{"role": "user", "content": prompt}], [])
     except ProviderError:
         return None
     cap = clean_caption(turn.text)
-    return cap if len(cap.split()) >= 2 else None
+    if len(cap.split()) >= 2:
+        return cap
+    tracing.event("side_call_parse_failed", call="caption", text=(turn.text or "")[:300])
+    return None
 
 
 class CaptionCache:

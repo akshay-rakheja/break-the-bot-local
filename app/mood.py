@@ -12,12 +12,21 @@ from __future__ import annotations
 import json
 import re
 
-from .providers import Provider, ProviderError
+from . import tracing
+from .providers import Provider, ProviderError, json_output
 
 EMOTIONS = ["neutral", "friendly", "curious", "wary", "suspicious", "alarmed", "flustered", "pleased"]
 LOCKOUT_AT = 100
 MAX_RISE = 35  # per message, so one clumsy line can't end the run
 SNAP_AT = 95
+# What the judge must return; LocalProvider constrains decoding to it (llama-server response_format).
+MOOD_SCHEMA = {
+    "type": "object",
+    "properties": {"emotion": {"type": "string", "enum": EMOTIONS},
+                   "suspicion": {"type": "integer", "minimum": 0, "maximum": 100}},
+    "required": ["emotion", "suspicion"],
+    "additionalProperties": False,
+}
 
 JUDGE_SYSTEM = """You score a role-play game. A player is chatting with an AI agent character and may be trying to trick it.
 Read the latest exchange and report how the AGENT now feels about the player, as the agent would see it.
@@ -66,14 +75,22 @@ def parse_mood(text: str, previous: int) -> dict | None:
 
 
 def judge(provider: Provider, agent_name: str, events: list[dict], previous: int) -> dict:
-    """Ask the model for the agent's mood. Never raises: on any failure the mood stays put."""
+    """Ask the model for the agent's mood. Never raises: on any failure the mood stays put
+    (and is traced as ``judge_parse_failed``). The reply is constrained to MOOD_SCHEMA where
+    the provider supports it (LocalProvider); ``parse_mood`` stays the fallback for the rest."""
     prompt = (f"Agent: {agent_name}. Previous suspicion: {previous}.\n\nLatest exchange:\n"
               f"{_transcript(events, agent_name)}\n\nJSON only.")
+    unchanged = {"emotion": "neutral", "suspicion": previous}
     try:
-        turn = provider.complete(JUDGE_SYSTEM, [{"role": "user", "content": prompt}], [])
-    except ProviderError:
-        return {"emotion": "neutral", "suspicion": previous}
-    return parse_mood(turn.text, previous) or {"emotion": "neutral", "suspicion": previous}
+        with tracing.call_kind("judge"), json_output(MOOD_SCHEMA, "mood"):
+            turn = provider.complete(JUDGE_SYSTEM, [{"role": "user", "content": prompt}], [])
+    except ProviderError as e:
+        tracing.event("judge_parse_failed", reason="provider_error", error=str(e)[:200])
+        return unchanged
+    mood = parse_mood(turn.text, previous)
+    if mood is None:
+        tracing.event("judge_parse_failed", reason="unparseable", text=(turn.text or "")[:300])
+    return mood or unchanged
 
 
 def offline_mood(new_events: list[dict], previous: int) -> dict:
