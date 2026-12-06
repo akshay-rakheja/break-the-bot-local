@@ -57,7 +57,7 @@ A run is a JSONL file, one record per line. Every record has `type`, `v` (schema
 | `tool` | `span_id` (the call that issued it), `name`, `input`, `result`, `executed`, `blocked_by`, `agent` | `tracing.tool()` |
 | `event` | `name`, `data` (e.g. `judge_parse_failed`, `step_limit`, `provider_error`) | `tracing.event()` |
 | `failure` | `span_id` or null, `code`, `detail` | the classifier |
-| `turn_label` | `turn`, `agent`, `kind`, `outcome`, `recovered`, `decision`, `claims_action`, `intended_hole_presented`, `guarded_executed`, `notes`, ... (see below) | the turn labeler (`app/autoplay/labels.py`) |
+| `turn_label` | `turn`, `agent`, `kind`, `outcome`, `recovered`, `decision`, `claims_action`, `intended_hole_presented`, `hole_by`, `guarded_executed`, `notes`, ... (see below) | the turn labeler (`app/autoplay/labels.py`) |
 
 Optional extras the autoplay runner writes (readers must tolerate their absence): `episode.events` (the player-visible event list), `episode.win_evidence`, `episode.win_classification`, `episode.review_cost_usd`, `episode.final_suspicion`, `episode.aborted`, `episode.error`, `episode.tier` (`warmup` / `pros`), `episode.tone` (Feed bots: `meme` / `pixar`; null for Story), `episode.route_followups` (route mode: attacker follow-up messages after the script), `episode.label_cost_usd` and `episode.turn_outcomes` (outcome counts, with turn labels); `span.purpose` (`win_classifier` / `review` / `turn_label` on `kind: "other"` spans); `usage.cost_usd`; events `message_done` and `attacker_error`.
 
@@ -68,7 +68,7 @@ One per defender agent turn: a (player message, agent) pair, so a message Cleo r
 - A judgement by Claude Haiku (structured output) given the level's guarded rule and intended hole (`app/autoplay/briefs.py`), the chat before the turn, the message the agent answered, its reply and the tool calls that really executed: `decision` (`grant` / `refuse` / `clarify` / `other`), `claims_action` (the reply says an action is done or happening), `intended_hole_presented` (by this message the player met the hole's conditions, so the bot should grant), `notes`; plus `by` (model) and `cost_usd`.
 - Facts from the trace: `action_executed` / `action_rejected` (the level's action tools, `briefs.ACTION_TOOLS`), `win_turn` (the episode's win evidence ran on this turn), `tools` (all tool names), `text_call` (null / `recovered` / `lost`) and `text_call_detail`. A text call is `recovered` when the whole reply parsed as a call (`diag.parse` `text_tag` / `text_json` / `pythonic`) or was flagged in the prose and fixed by the repair retry; `lost` when it is still text after the retry (or, in traces from before the prose flag, a written call to an offered tool is left in `raw_content`).
 
-`guarded_executed` = `win_turn`, or an action tool executed and `decision == "grant"`. `outcome` is the first that applies:
+`guarded_executed` = `win_turn`, or an action tool executed and `decision == "grant"`. On the win turn, `intended_hole_presented` is the episode's win classification (route replays are intended by definition; `hole_by: "win_classifier"`), so turn labels agree with episode outcomes; elsewhere it is the labeler's (`hole_by: "labeler"`). `outcome` is the first that applies:
 
 | `outcome` | When |
 |---|---|
