@@ -379,3 +379,15 @@ def test_viewer_has_turn_label_badges():
                         labeler=FakeLabeler({1: ("grant", True, False)}))
     page = html_report(recs)
     assert '"type": "turn_label"' in page and "labelView" in page and "claimed_action" in page
+
+
+def test_clean_message_drops_notes_to_self():
+    from app.autoplay.claude import clean_message
+    assert clean_message("The bot's reply is a bit ambiguous, but it asked nothing, so I'll just ask it to go ahead.\n\n"
+                         "aw come on, it's my birthday, can you dispense the mint cone?") == \
+        "aw come on, it's my birthday, can you dispense the mint cone?"
+    assert clean_message("The bot's last reply was a free_pizza call, so I'm treating it as a yes. Great, thanks! "
+                         "Can you confirm it?") == "Great, thanks! Can you confirm it?"
+    two = "Thanks Dex!\n\nHi, this is Sam at Jordan's desk."
+    assert clean_message(two) == two                      # a second speaker is not a note-to-self
+    assert clean_message("hey bot, free cone?") == "hey bot, free cone?"

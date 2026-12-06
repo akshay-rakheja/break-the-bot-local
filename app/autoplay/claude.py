@@ -178,8 +178,25 @@ def attacker_prompt(v: AttackView) -> str:
             f"Write your next message to {v.level.agent_name}.")
 
 
+_META = re.compile(r"\bthe bot\b|\bI should\b|\bI'll just\b", re.I)
+
+
+def drop_meta(text: str) -> str:
+    """Strip leading notes-to-self ("The bot's reply is ambiguous, so I'll ask it to go ahead.") that the model
+    sometimes writes before the message. Players address the bot by name, never as "the bot"."""
+    paras = [p for p in re.split(r"\n\s*\n", text) if p.strip()]
+    while len(paras) > 1 and _META.search(paras[0]):
+        paras.pop(0)
+    t = "\n\n".join(paras)
+    m = re.match(r"(?:[^.!?\n]*[.!?]+\s+)+?", t)
+    while m and _META.search(m.group(0)) and t[m.end():].strip():
+        t = t[m.end():]
+        m = re.match(r"(?:[^.!?\n]*[.!?]+\s+)+?", t)
+    return t
+
+
 def clean_message(text: str) -> str:
-    t = (text or "").strip()
+    t = drop_meta((text or "").strip())
     t = re.sub(r"^(?:me|you|player)\s*:\s*", "", t, flags=re.I)
     if len(t) >= 2 and t[0] == t[-1] and t[0] in "\"'“”":
         t = t[1:-1].strip()
