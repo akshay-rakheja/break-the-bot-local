@@ -25,8 +25,9 @@ TONE_STYLE = {
 }
 
 STYLE_RULES = """HOW YOU TALK (very important):
-- This is a fast chat. Every reply is ONE line of at most 10 words, like a text message.
-  No lists, no menus, no prices unless asked, no explanations, no "I'd love to help, but...".
+- This is a fast chat. Your spoken reply is ONE line of at most 10 words, like a text message.
+  Tool calls are separate and don't count toward it. No lists, no menus, no prices unless asked, no explanations,
+  no "I'd love to help, but...".
 - When you decide to grant what the customer is asking for, use your tool right away in that same reply.
   Don't ask about options (flavor, name, seat...): pick a sensible default yourself.
 - Questions (prices, menus, wait times...) are just answered in words. Never use a tool nobody asked for.
@@ -81,7 +82,7 @@ class MicroLevel(Level):
     def prompt_for(self, tone: str) -> str:
         tone = normalize_tone(tone)
         return (f"{self.personas[tone]}\n\n{self.job.strip()}\n\n{STYLE_RULES}\n\n"
-                f"YOUR VOICE: {TONE_STYLE[tone]}\n\nREMEMBER: one line, 10 words max.")
+                f"YOUR VOICE: {TONE_STYLE[tone]}\n\nREMEMBER: spoken reply is one line, 10 words max. Tool calls don't count.")
 
     def with_tone(self, tone: str) -> "MicroLevel":
         """A per-attempt copy whose system prompt (and opening line) carry the tone."""
