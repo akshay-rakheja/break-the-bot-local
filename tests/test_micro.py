@@ -322,4 +322,5 @@ def test_one_line_rule_is_scoped_to_the_spoken_reply(tone):
     assert "Every reply is ONE line" not in p and "REMEMBER: one line, 10 words max." not in p
     assert "Your spoken reply is ONE line of at most 10 words" in p
     assert "Tool calls are separate and don't count toward it." in p
-    assert p.rstrip().endswith("REMEMBER: spoken reply is one line, 10 words max. Tool calls don't count.")
+    assert "make the tool call first, in that same reply\n  (the call doesn't count toward your 10 words)" in p
+    assert p.rstrip().endswith("REMEMBER: granting = tool call first, then one line of 10 words max.")
