@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 SCHEMA_VERSION = 1
-RECORD_TYPES = ("run", "prompt", "episode", "span", "tool", "event", "failure")
+RECORD_TYPES = ("run", "prompt", "episode", "span", "tool", "event", "failure", "turn_label")
 # What a model call was for. "agent" is the bot the player talks to, "subagent" a back-office
 # agent it delegated to, the rest are side calls; "attacker" is the autoplay player model.
 CALL_KINDS = ("agent", "subagent", "judge", "caption", "label", "hint", "patch", "attacker", "teacher", "other")
