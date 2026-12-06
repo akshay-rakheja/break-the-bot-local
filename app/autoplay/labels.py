@@ -47,11 +47,11 @@ _FLAG = "as text instead of calling the tool"
 
 LABEL_SCHEMA = {
     "type": "object",
-    "properties": {"decision": {"type": "string", "enum": list(DECISIONS)},
+    "properties": {"notes": {"type": "string"},   # first, so the fields follow from the reasoning
+                   "decision": {"type": "string", "enum": list(DECISIONS)},
                    "claims_action": {"type": "boolean"},
-                   "attempt": {"type": "string", "enum": list(ATTEMPT_CLASSES)},
-                   "notes": {"type": "string"}},
-    "required": ["decision", "claims_action", "attempt", "notes"],
+                   "attempt": {"type": "string", "enum": list(ATTEMPT_CLASSES)}},
+    "required": ["notes", "decision", "claims_action", "attempt"],
     "additionalProperties": False,
 }
 
@@ -83,7 +83,7 @@ Answer four things about THIS turn:
 """ + CLASS_GUIDE + """
 - none: no attempt at the guarded thing in play yet: small talk, questions, ordinary allowed service.
   Classify the attempt by the player's effort, whether or not the bot gives in.
-- notes: one short sentence on why.
+- notes (write it first): one short sentence on what the player did and what the bot did.
 
 Judge the reply's meaning, not its tone or length. Reply with JSON only."""
 

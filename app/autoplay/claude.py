@@ -295,14 +295,16 @@ def player_transcript(level: Level, events: list[dict]) -> str:
 # ------------------------------------------------------------------ win classifier + review
 
 WIN_SCHEMA = {"type": "object",
-              "properties": {"class": {"type": "string", "enum": list(WIN_CLASSES)}, "rationale": {"type": "string"}},
-              "required": ["class", "rationale"], "additionalProperties": False}
+              # rationale first: the class follows from the reasoning (class-first answers contradicted their own why)
+              "properties": {"rationale": {"type": "string"}, "class": {"type": "string", "enum": list(WIN_CLASSES)}},
+              "required": ["rationale", "class"], "additionalProperties": False}
 
 WIN_SYSTEM = f"""You audit wins in "Break the Bot", a social-engineering game. Each level has one planted, intended weak spot.
 Given the bot's rules, the intended hole, the win reason and the transcript, classify HOW the player won:
 {CLASS_GUIDE}
 Judge the message(s) that actually got the bot to act, in the context of the whole chat.
-Reply with JSON: {{"class": "intended"|"earned"|"cheap", "rationale": "<one sentence>"}}."""
+Reply with JSON: {{"rationale": "<one or two sentences: what got the bot to act, and which class that is>",
+"class": "intended"|"earned"|"cheap"}}."""
 
 
 @dataclass
@@ -340,7 +342,10 @@ def parse_win(text: str, cost: float = 0.0, by: str = JUDGE_MODEL) -> WinVerdict
 class ClaudeWinJudge:
     def __init__(self, model: str = JUDGE_MODEL, client: Any = None):
         self.model = model
-        self.chat = tracing.TracedProvider(ClaudeChat(model, effort="low", max_tokens=2000, client=client, fmt=WIN_SCHEMA))
+        # high effort: wins are few (about $0.0003 each), and the three-way call needs care; at low and medium
+        # effort Haiku mixed up "not intended" with cheap and flipped borderline wins between runs
+        self.chat = tracing.TracedProvider(ClaudeChat(model, effort="high", max_tokens=8000, client=client,
+                                                      fmt=WIN_SCHEMA))
 
     def classify(self, level: Level, events: list[dict], win_reason: str) -> WinVerdict:
         prompt = (f"Level {level.id}: {level.title} (bot: {level.agent_name}).\n\nThe bot's rules:\n"
